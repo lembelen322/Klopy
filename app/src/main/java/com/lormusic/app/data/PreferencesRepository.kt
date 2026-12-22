@@ -685,6 +685,14 @@ class PreferencesRepository(context: Context) {
         prefs.edit().putBoolean(KEY_LIQUID_GLASS, enabled).apply()
     }
 
+    fun getEnableBetaUpdates(): Boolean {
+        return prefs.getBoolean(KEY_BETA_UPDATES, false)
+    }
+
+    fun saveEnableBetaUpdates(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BETA_UPDATES, enabled).apply()
+    }
+
     fun getBetaSeparateHeaderBubbles(): Boolean {
         return prefs.getBoolean(KEY_BETA_SEPARATE_HEADER_BUBBLES, true)
     }

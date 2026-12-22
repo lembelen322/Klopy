@@ -1,5 +1,6 @@
 package com.lormusic.app.ui.screens
 
+import com.lormusic.app.ui.icons.Icon
 import androidx.compose.material3.Slider
 
 import android.content.ClipData

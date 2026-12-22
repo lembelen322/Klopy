@@ -1,5 +1,29 @@
 # Klopy changelog
 
+## 1.0.0 BETA-3 (Android only)
+
+### Interface icons
+- Every `Icon(...)` now goes through `ui/icons/KlopyIcons.kt`, so all ~130 Material glyphs are redrawn in one place: rounded joins, slightly heavier line, 6% smaller to fit.
+- Favorite heart replaced by a drawn paw (filled / outlined).
+- Done programmatically, not by hand-drawing each icon. Icons that are drawable resources (ic_*) are untouched.
+
+### Launcher icons
+- Two more: calico cat and shocked tabby. Seven in total, plus Clawd.
+
+### Auto-update
+- Back, bound to github.com/lembelen322/klopy (releases API, newest release that has an .apk asset, pre-releases included).
+- Version compare understands "1.0.0 BETA-3", "v1.0.0-beta.4", "1.0.0" (final is newer than any beta).
+- Release notes are shown as is; the old Google Translate call was dropped.
+- REQUEST_INSTALL_PACKAGES permission is back. The release must be signed with the same key as the installed app.
+
+### New stuff
+- Squared notebook (Profile -> About): blue ballpoint pen, red margin, undo, clear with confirmation, drawing is saved between launches.
+- "Всякая хрень": real meow (synthesized WAV), pet the cat with haptics, ask Claude.
+- Tapping the logo plays the meow every third tap.
+
+### Claude hints
+- About: three credit lines, "Claude edition" in the version line, developer menu, crash screen, welcome texts, empty states, lyrics loading text, notebook header ("Ученик: Claude").
+
 ## 1.0.0 BETA-2 (Android only; Desktop untouched)
 
 ### Design

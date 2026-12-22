@@ -250,6 +250,8 @@ fun AppIconVectorPreview(
         AppIconOption.MINIMAL -> R.drawable.klopy_icon_3
         AppIconOption.SURPRISED -> R.drawable.klopy_icon_4
         AppIconOption.CLAWD -> R.drawable.klopy_icon_5
+        AppIconOption.CALICO -> R.drawable.klopy_icon_6
+        AppIconOption.SHOCKED -> R.drawable.klopy_icon_7
     }
     Image(
         painter = painterResource(photo),

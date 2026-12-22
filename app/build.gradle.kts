@@ -14,8 +14,8 @@ android {
         applicationId = "com.klopy.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.0 BETA-2"
+        versionCode = 3
+        versionName = "1.0.0 BETA-3"
     }
 
     val keystorePropsFile = rootProject.file("keystore.properties")
@@ -24,23 +24,28 @@ android {
             load(FileInputStream(keystorePropsFile))
         }
     }
+    // Without app/klopy.keystore the build falls back to the standard debug key, so it never fails on a missing file.
+    val ownKeystore = file("klopy.keystore")
+    val hasOwnKeystore = ownKeystore.exists()
 
     signingConfigs {
         create("release") {
-            storeFile = file("lormusic.keystore")
-            storePassword = keystoreProps.getProperty("STORE_PASSWORD", System.getenv("STORE_PASSWORD") ?: "")
-            keyAlias = keystoreProps.getProperty("KEY_ALIAS", System.getenv("KEY_ALIAS") ?: "")
-            keyPassword = keystoreProps.getProperty("KEY_PASSWORD", System.getenv("KEY_PASSWORD") ?: "")
+            if (hasOwnKeystore) {
+                storeFile = ownKeystore
+                storePassword = keystoreProps.getProperty("STORE_PASSWORD", System.getenv("STORE_PASSWORD") ?: "")
+                keyAlias = keystoreProps.getProperty("KEY_ALIAS", System.getenv("KEY_ALIAS") ?: "")
+                keyPassword = keystoreProps.getProperty("KEY_PASSWORD", System.getenv("KEY_PASSWORD") ?: "")
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (hasOwnKeystore) "release" else "debug")
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (hasOwnKeystore) "release" else "debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

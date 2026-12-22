@@ -2,6 +2,7 @@
 
 package com.lormusic.app
 
+import com.lormusic.app.ui.icons.Icon
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
@@ -178,6 +179,9 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
     val hideDemoTracks by playerViewModel.hideDemoTracks
     val currentLyrics by playerViewModel.currentLyrics
     val isLoadingLyrics by playerViewModel.isLoadingLyrics
+    val showUpdateDialog by playerViewModel.showUpdateDialog
+    val availableUpdateInfo by playerViewModel.availableUpdateInfo
+    val updateState by playerViewModel.updateState
     val statusMessage by playerViewModel.statusMessage
 
     val isYtMusicMode by playerViewModel.isYtMusicMode
@@ -319,7 +323,14 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
         Surface(
             modifier = Modifier
                 .fillMaxSize()
-                .nestedScroll(navBarNestedScrollConnection),
+                .nestedScroll(navBarNestedScrollConnection)
+                .then(
+                    if (showUpdateDialog && enableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        Modifier.blur(24.dp)
+                    } else {
+                        Modifier
+                    }
+                ),
             color = MaterialTheme.colorScheme.background
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -607,6 +618,7 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                                                 onGlassTransparencyChange = playerViewModel::setGlassTransparency,
                                                 hazeState = hazeState,
                                                 useDynamicPlayerColors = playerViewModel.useDynamicPlayerColors.value,
+                                                enableBetaUpdates = playerViewModel.enableBetaUpdates.value,
                                                 betaExpandingSearch = playerViewModel.betaExpandingSearch.value,
                                                 betaSeparateHeaderBubbles = playerViewModel.betaSeparateHeaderBubbles.value,
                                                 betaDynamicPlaybackContext = playerViewModel.betaDynamicPlaybackContext.value,
@@ -634,6 +646,7 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                                                 onToggleShowNavBarLabels = playerViewModel::setShowNavBarLabels,
                                                 onToggleLiquidGlass = playerViewModel::setUseLiquidGlass,
                                                 onToggleDynamicPlayerColors = playerViewModel::setUseDynamicPlayerColors,
+                                                onToggleBetaUpdates = playerViewModel::setEnableBetaUpdates,
                                                 onToggleBetaExpandingSearch = playerViewModel::setBetaExpandingSearch,
                                                 onToggleBetaSeparateHeaderBubbles = playerViewModel::setBetaSeparateHeaderBubbles,
                                                 onToggleBetaDynamicPlaybackContext = playerViewModel::setBetaDynamicPlaybackContext,
@@ -658,6 +671,7 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                                                 onOpenTagFix = { showTagFixSheet = true },
                                                 onExportBackup = playerViewModel::exportBackup,
                                                 onImportBackup = playerViewModel::importBackup,
+                                                onCheckForUpdates = { playerViewModel.checkForUpdates(silent = false) },
                                                 onCategoryOpenChange = { settingsCategoryOpen = it },
                                                 onBackToLibrary = { selectedTab = LorTab.LIBRARY }
                                             )
@@ -1260,6 +1274,25 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                         Text(currentStrings.classicRemovedConfirm)
                     }
                 }
+            )
+        }
+
+        if (showUpdateDialog && availableUpdateInfo != null) {
+            UpdateDialog(
+                updateInfo = availableUpdateInfo!!,
+                updateState = updateState,
+                onDownload = {
+                    playerViewModel.startDownloadingUpdate(availableUpdateInfo!!)
+                },
+                onInstall = { file ->
+                    playerViewModel.installDownloadedUpdate(file)
+                },
+                onDismiss = {
+                    playerViewModel.dismissUpdateDialog()
+                },
+                appLanguage = appLanguage,
+                hazeState = hazeState,
+                enableBlur = enableBlur
             )
         }
 

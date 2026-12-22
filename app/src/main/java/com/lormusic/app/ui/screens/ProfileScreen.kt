@@ -1,5 +1,6 @@
 package com.lormusic.app.ui.screens
 
+import com.lormusic.app.ui.icons.Icon
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -137,6 +138,9 @@ internal fun ProfileScreen(
     betaAutoHideNavBar: Boolean = false,
     betaTesterJokes: Boolean = false,
     betaTesterJokesUnlocked: Boolean = false,
+    enableBetaUpdates: Boolean = false,
+    onToggleBetaUpdates: (Boolean) -> Unit = {},
+    onCheckForUpdates: () -> Unit = {},
     onUnlockBetaTesterJokes: (String) -> Boolean = { false },
     onToggleBetaTesterJokes: (Boolean) -> Unit = {},
     betaHideDividers: Boolean = false,
@@ -193,7 +197,7 @@ internal fun ProfileScreen(
     var logoTaps by remember { mutableIntStateOf(0) }
     var developerMenu by remember { mutableStateOf(false) }
     var penguin by remember { mutableStateOf(false) }
-    if (developerMenu) AlertDialog(onDismissRequest = { developerMenu = false }, title = { Text("Меню разработчика") }, text = { Text("Klopy " + com.lormusic.app.BuildConfig.VERSION_NAME) }, confirmButton = { TextButton(onClick = { developerMenu = false; penguin = true; awards.award(37) }) { Text("🐧") } }, dismissButton = { TextButton(onClick = { developerMenu = false }) { Text("Закрыть") } })
+    if (developerMenu) AlertDialog(onDismissRequest = { developerMenu = false }, title = { Text("Меню разработчика") }, text = { Text("Klopy " + com.lormusic.app.BuildConfig.VERSION_NAME + "\nРазработчик: ИИ Claude\nТестировщик: тоже Claude") }, confirmButton = { TextButton(onClick = { developerMenu = false; penguin = true; awards.award(37) }) { Text("🐧") } }, dismissButton = { TextButton(onClick = { developerMenu = false }) { Text("Закрыть") } })
     if (penguin) AlertDialog(onDismissRequest = { penguin = false }, title = { Text("Сочный пингвин 🐧") }, confirmButton = { TextButton(onClick = { penguin = false }) { Text("Закрыть") } })
     var easterEggStage by remember { mutableIntStateOf(0) }
     var showThemeDialog by remember { mutableStateOf(false) }
@@ -243,6 +247,8 @@ internal fun ProfileScreen(
         AppIconOption.MINIMAL -> Color(0xFF8E9AAF)
         AppIconOption.SURPRISED -> Color(0xFF8FA66B)
         AppIconOption.CLAWD -> Color(0xFFFF8A5C)
+        AppIconOption.CALICO -> Color(0xFFC9803F)
+        AppIconOption.SHOCKED -> Color(0xFF9AA392)
     }
     val screenWidthPx = with(headerDensity) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }
     val previewOffset = Modifier.graphicsLayer {
@@ -327,7 +333,7 @@ internal fun ProfileScreen(
                     }
                 }
 
-                val currentAppVersion = "${com.lormusic.app.BuildConfig.VERSION_NAME} | ${systemLabels.build} ${com.lormusic.app.BuildConfig.VERSION_CODE}"
+                val currentAppVersion = "${com.lormusic.app.BuildConfig.VERSION_NAME} | ${systemLabels.build} ${com.lormusic.app.BuildConfig.VERSION_CODE} | Claude edition"
                 val powerManager = remember { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
                 val isIgnoringBattery = remember(context) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -1000,6 +1006,8 @@ internal fun ProfileScreen(
                 @Composable
                 fun SystemContent() {
                     var confirmGithub by rememberSaveable { mutableStateOf(false) }
+                    var showNotebook by rememberSaveable { mutableStateOf(false) }
+                    var showFunStuff by rememberSaveable { mutableStateOf(false) }
                     val repository = com.lormusic.app.ui.components.LOR_MUSIC_REPOSITORY
                     val scheme = MaterialTheme.colorScheme
                     val tint = androidx.compose.ui.graphics.lerp(scheme.primary, glow, .55f)
@@ -1019,6 +1027,9 @@ internal fun ProfileScreen(
                             }
                         }) { Text(systemLabels.open) } }
                     )
+
+                    if (showNotebook) com.lormusic.app.ui.components.NotebookDialog { showNotebook = false }
+                    if (showFunStuff) com.lormusic.app.ui.components.FunStuffDialog { showFunStuff = false }
 
                     @Composable
                     fun Entry(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, detail: String? = null, githubMark: Boolean = false, action: () -> Unit) {
@@ -1055,7 +1066,7 @@ internal fun ProfileScreen(
                             AppIconVectorPreview(selectedAppIcon, size = 112.dp, cornerRadius = 27.dp, modifier = Modifier.clickable {
                                 logoTaps++
                                 if (logoTaps % 3 == 0 && logoTaps != 12) {
-                                    android.widget.Toast.makeText(context, "Мяу \uD83D\uDC3E", android.widget.Toast.LENGTH_SHORT).show()
+                                    com.lormusic.app.ui.components.KlopyFun.meowWithQuip(context)
                                 }
                                 if (logoTaps == 10) awards.award(32)
                                 if (logoTaps == 12) { developerMenu = true; awards.award(39); logoTaps = 0 }
@@ -1076,6 +1087,22 @@ internal fun ProfileScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(top = 8.dp)
                             )
+                            Text(
+                                "Код: Claude. Иконки: Claude. Баги: тоже Claude.",
+                                color = scheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelMedium,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(top = 2.dp, start = 24.dp, end = 24.dp)
+                            )
+                        }
+                        Surface(modifier = cardChrome(), shape = systemShape, color = if (glassCards || enableBlur && !pureMaterialYou) Color.Transparent else card) {
+                            Column {
+                                Entry(strings.checkForUpdatesTitle, Icons.Filled.Sync, com.lormusic.app.data.UpdateManager.REPOSITORY) { onCheckForUpdates() }
+                                SettingsDivider()
+                                Entry("Тетрадь в клеточку", Icons.Filled.Edit, "Рисуй синей пастой") { showNotebook = true }
+                                SettingsDivider()
+                                Entry("Всякая хрень", Icons.Filled.Pets, "Мяу, погладить кота, спросить Claude") { showFunStuff = true }
+                            }
                         }
                         Surface(modifier = cardChrome(), shape = systemShape, color = if (glassCards || enableBlur && !pureMaterialYou) Color.Transparent else card) {
                             Column {

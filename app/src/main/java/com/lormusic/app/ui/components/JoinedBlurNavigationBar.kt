@@ -1,5 +1,6 @@
 package com.lormusic.app.ui.components
 
+import com.lormusic.app.ui.icons.Icon
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

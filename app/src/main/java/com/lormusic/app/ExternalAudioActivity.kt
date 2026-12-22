@@ -1,5 +1,6 @@
 package com.lormusic.app
 
+import com.lormusic.app.ui.icons.Icon
 import com.lormusic.app.model.betaText
 import android.app.Application
 import android.content.Intent

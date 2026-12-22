@@ -1,5 +1,6 @@
 package com.lormusic.app.ui.components
 
+import com.lormusic.app.ui.icons.Icon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape

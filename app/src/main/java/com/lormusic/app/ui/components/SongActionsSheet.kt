@@ -1,5 +1,6 @@
 package com.lormusic.app.ui.components
 
+import com.lormusic.app.ui.icons.Icon
 import android.view.HapticFeedbackConstants
 import com.lormusic.app.model.betaText
 import androidx.compose.ui.graphics.Color

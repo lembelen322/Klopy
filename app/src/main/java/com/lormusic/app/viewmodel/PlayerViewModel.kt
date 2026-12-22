@@ -122,6 +122,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         glassTransparency.value = bounded
         prefs.saveGlassTransparency(bounded)
     }
+    val enableBetaUpdates = mutableStateOf(prefs.getEnableBetaUpdates())
     val expressiveHeader = mutableStateOf(prefs.getExpressiveHeader())
     fun setExpressiveHeader(enabled: Boolean) { prefs.saveExpressiveHeader(enabled); expressiveHeader.value = enabled }
     val materialArrows = mutableStateOf(prefs.getMaterialArrows())
@@ -202,6 +203,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val isSearchingSoundCloud = mutableStateOf(false)
     private var scSearchJob: Job? = null
 
+    val updateManager = UpdateManager(application)
+    val updateState = mutableStateOf<UpdateState>(UpdateState.Idle)
+    val showUpdateDialog = mutableStateOf(false)
+    val availableUpdateInfo = mutableStateOf<AppUpdateInfo?>(null)
 
     private fun isLegacyPreviewSong(song: Song): Boolean {
         return song.id.startsWith("yt_dz_") ||
@@ -395,6 +400,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 checkBrokenTracksForAutoTagFix()
             }
 
+            delay(2000)
+            checkForUpdates(silent = true)
         }
 
         viewModelScope.launch {
@@ -1887,6 +1894,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         glassTransparency.value = prefs.getGlassTransparency()
         classicLibraryDesign.value = prefs.getClassicLibraryDesign()
         useDynamicPlayerColors.value = prefs.getUseDynamicPlayerColors()
+        enableBetaUpdates.value = prefs.getEnableBetaUpdates()
         expressiveHeader.value = prefs.getExpressiveHeader()
         materialArrows.value = prefs.getMaterialArrows()
         expressiveNavigation.value = prefs.getExpressiveNavigation()
@@ -2120,6 +2128,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         prefs.saveGoogleAccount(displayName, email, avatarUrl)
     }
 
+    fun setEnableBetaUpdates(enabled: Boolean) {
+        enableBetaUpdates.value = enabled
+        prefs.saveEnableBetaUpdates(enabled)
+        checkForUpdates(silent = true)
+    }
+
     fun setBetaSeparateHeaderBubbles(enabled: Boolean) {
         betaSeparateHeaderBubbles.value = enabled
         prefs.saveBetaSeparateHeaderBubbles(enabled)
@@ -2201,6 +2215,56 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             val proposal = TagFixEngine.recognizeTrackShazam(getApplication(), song)
             onResult(proposal)
         }
+    }
+
+    fun checkForUpdates(silent: Boolean = false) {
+        viewModelScope.launch {
+            if (!silent) updateState.value = UpdateState.Checking
+            val result = updateManager.checkForUpdates(BuildConfig.VERSION_NAME, includeBeta = true)
+            updateState.value = result
+            if (result is UpdateState.Available) {
+                availableUpdateInfo.value = result.info
+                showUpdateDialog.value = true
+            } else if (!silent) {
+                if (result is UpdateState.UpToDate) {
+                    val currentStrings = resolveStrings(appLanguage.value)
+                    statusMessage.value = "${currentStrings.latestVersionInstalled}: ${BuildConfig.VERSION_NAME} | ${BuildConfig.VERSION_CODE}"
+                } else if (result is UpdateState.Error) {
+                    statusMessage.value = result.message
+                }
+            }
+        }
+    }
+
+    fun startDownloadingUpdate(info: AppUpdateInfo) {
+        viewModelScope.launch {
+            updateState.value = UpdateState.Downloading(0f, 0L, 1L)
+            val file = updateManager.downloadUpdate(info) { progress, downloaded, total ->
+                updateState.value = UpdateState.Downloading(progress, downloaded, total)
+            }
+            if (file != null && file.exists()) {
+                updateState.value = UpdateState.ReadyToInstall(file)
+                updateManager.installApk(file)
+            } else {
+                updateState.value = UpdateState.Error(
+                    when (effectiveAppLanguage) {
+                        AppLanguage.EN -> "Failed to download update"
+                        AppLanguage.UK -> "Не вдалося завантажити оновлення"
+                        AppLanguage.DE -> "Update konnte nicht heruntergeladen werden"
+                        AppLanguage.PL -> "Nie udało się pobrać aktualizacji"
+                        else -> "Не удалось скачать обновление"
+                    }
+                )
+            }
+        }
+    }
+
+    fun installDownloadedUpdate(file: File) {
+        updateManager.installApk(file)
+    }
+
+    fun dismissUpdateDialog() {
+        showUpdateDialog.value = false
     }
 
     override fun onCleared() {

@@ -29,7 +29,7 @@ import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
 
-internal const val LOR_MUSIC_REPOSITORY = "https://github.com/lorvance/lormusic"
+internal const val LOR_MUSIC_REPOSITORY = "https://github.com/lembelen322/klopy"
 
 internal enum class SystemDocument { LICENSE, CHANGELOG }
 
@@ -72,6 +72,8 @@ internal fun SystemDocumentScreen(document: SystemDocument, icon: AppIconOption,
         AppIconOption.MINIMAL -> Color(0xFF8E9AAF)
         AppIconOption.SURPRISED -> Color(0xFF8FA66B)
         AppIconOption.CLAWD -> Color(0xFFFF8A5C)
+        AppIconOption.CALICO -> Color(0xFFC9803F)
+        AppIconOption.SHOCKED -> Color(0xFF9AA392)
     }
     val progress = remember(document) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(document) { progress.animateTo(1f, androidx.compose.animation.core.tween(240)) }
@@ -129,11 +131,11 @@ internal fun SystemDocumentScreen(document: SystemDocument, icon: AppIconOption,
 }
 
 private fun findReleaseNotes(version: String): String? {
-    fun normalized(value: String) = value.trim().lowercase().removePrefix("lormusic")
+    fun normalized(value: String) = value.trim().lowercase().removePrefix("klopy")
         .trim().removePrefix("v").replace(Regex("[ _-]+"), "-")
     var page = 1
     while (true) {
-        val connection = (URL("https://api.github.com/repos/lorvance/lormusic/releases?per_page=100&page=$page")
+        val connection = (URL("https://api.github.com/repos/lembelen322/klopy/releases?per_page=100&page=$page")
             .openConnection() as HttpURLConnection).apply {
             connectTimeout = 8000
             readTimeout = 8000

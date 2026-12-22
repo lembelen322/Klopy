@@ -1,5 +1,6 @@
 package com.lormusic.app.ui.screens
 
+import com.lormusic.app.ui.icons.Icon
 import com.lormusic.app.ui.components.PhysicsSwitch as Switch
 
 import android.Manifest

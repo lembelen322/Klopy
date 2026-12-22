@@ -157,7 +157,9 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
     PULSE("Полосатый кот", "Полосатый кот с большими глазами", "com.lormusic.app.MainActivityAliasPulse"),
     MINIMAL("Серый кот", "Серый кот с оранжевыми глазами", "com.lormusic.app.MainActivityAliasMinimal"),
     SURPRISED("Удивлённый кот", "Кот, который только что увидел баг", "com.lormusic.app.MainActivityAliasSurprised"),
-    CLAWD("Clawd", "Пиксельный Clawd с ноутбуком", "com.lormusic.app.MainActivityAliasClawd");
+    CLAWD("Clawd", "Пиксельный Clawd с ноутбуком", "com.lormusic.app.MainActivityAliasClawd"),
+    CALICO("Трёхцветный кот", "Кот, у которого глаза больше, чем планы", "com.lormusic.app.MainActivityAliasCalico"),
+    SHOCKED("Кот в шоке", "Кот, который увидел код от ИИ", "com.lormusic.app.MainActivityAliasShocked");
 
     fun getDisplayName(strings: AppStrings): String = when (this) {
         REGULAR -> when (strings) {
@@ -189,6 +191,20 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
             else -> label
         }
         CLAWD -> "Clawd"
+        CALICO -> when (strings) {
+            StringsEn -> "Calico cat"
+            StringsUk -> "Триколірний кіт"
+            StringsDe -> "Dreifarbige Katze"
+            StringsPl -> "Kot trójkolorowy"
+            else -> label
+        }
+        SHOCKED -> when (strings) {
+            StringsEn -> "Shocked cat"
+            StringsUk -> "Кіт у шоці"
+            StringsDe -> "Schockierte Katze"
+            StringsPl -> "Kot w szoku"
+            else -> label
+        }
     }
 
     fun getDisplaySubtitle(strings: AppStrings): String = when (this) {
@@ -225,6 +241,20 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
             StringsUk -> "Піксельний Clawd з ноутбуком"
             StringsDe -> "Pixel-Clawd mit Laptop"
             StringsPl -> "Pikselowy Clawd z laptopem"
+            else -> subtitle
+        }
+        CALICO -> when (strings) {
+            StringsEn -> "A cat whose eyes are bigger than its plans"
+            StringsUk -> "Кіт, у якого очі більші за плани"
+            StringsDe -> "Eine Katze, deren Augen größer sind als ihre Pläne"
+            StringsPl -> "Kot, którego oczy są większe niż plany"
+            else -> subtitle
+        }
+        SHOCKED -> when (strings) {
+            StringsEn -> "A cat that just saw AI-written code"
+            StringsUk -> "Кіт, який побачив код від ШІ"
+            StringsDe -> "Eine Katze, die KI-Code gesehen hat"
+            StringsPl -> "Kot, który zobaczył kod napisany przez AI"
             else -> subtitle
         }
     }
