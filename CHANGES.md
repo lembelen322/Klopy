@@ -1,5 +1,30 @@
 # Klopy changelog
 
+## 1.0.0 BETA-4 (Android only)
+
+### Base
+- Rebased on LorMusic 1.9.1 (three-way merge of 1.9.0.1 -> 1.9.1 into Klopy). Taken from upstream: blurred dialogs, predictive back, Kazakh, compact mini player, new lyrics screen, YouTube Music fixes.
+- Left out on purpose: Lorraine (private server), the iOS Style icon, the READ_MEDIA_IMAGES permission that only Lorraine photo upload needed, the old LorMusic logo vector.
+
+### Cats instead of snow
+- The snowfall switch is now "Серость и серность": small round cats (photos 1 and 3) fall and spin instead of snowflakes.
+
+### Icons
+- Nine launcher icons. New: "Серность" and "Кот обыкновенный". All photo icons are plain photos, no blur, no ring; the margin outside the visible window is a flat colour. Clawd is on white again.
+
+### Ads (on by default, Settings -> Appearance -> Реклама)
+- Five joke ads, all marked РЕКЛАМА with a fake erid. Shown 8 s after start, every 4th track, when Settings opens, or from the РЕКЛАМА entry in About. 45 s cooldown.
+- Ad 1 giant cat, cross unlocks after 5 s. Ad 2 Clawd, giant cross in the centre. Ad 3 phone number, cross bottom left. Ad 4 Arch install, tiny cross. Ad 5 shocked cat, the cross runs away four times.
+- Back gesture works on ads only after 10 s.
+
+### Bottom of Settings
+- A cat, a "Удалить" button and a loaf of bread. Delete asks "Ты что сука": one answer makes all the cats swarm the screen, then fire, then the app dies; the other changes nothing.
+- Bread opens a lined notebook (blue pen, separate drawing from the squared one).
+
+### Build
+- `app/klopy.keystore` is optional: without it the build uses the debug key.
+- GitHub Actions workflow builds the APK and publishes a pre-release.
+
 ## 1.0.0 BETA-3 (Android only)
 
 ### Interface icons

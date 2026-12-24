@@ -1,6 +1,7 @@
 package com.lormusic.app.ui.screens
 
 import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.ui.components.BlurredAlertDialog as AlertDialog
 import com.lormusic.app.ui.components.LocalDialogBottomInset
 import com.lormusic.app.ui.components.LocalDialogTopInset
 
@@ -968,14 +969,13 @@ private fun PlaylistDetailContent(
                 Text(strings.deletePlaylistConfirmMessage.format(playlist.name))
             },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
                         showDeleteConfirmDialog = false
                         onDeletePlaylist()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    }
                 ) {
-                    Text(strings.deletePlaylist)
+                    Text(strings.delete, maxLines = 1)
                 }
             },
             dismissButton = {

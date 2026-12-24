@@ -1,6 +1,7 @@
 package com.lormusic.app.ui.components
 
 import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.ui.components.BlurredDialog as Dialog
 import io.github.ntvien.liquidglass.liquidGlass as systemLiquidGlass
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -34,7 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.lormusic.app.model.LocalStrings
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint

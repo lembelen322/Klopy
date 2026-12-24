@@ -1,6 +1,7 @@
 package com.lormusic.app.ui.screens
 
 import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.ui.components.BlurredAlertDialog as AlertDialog
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -98,6 +99,7 @@ enum class SettingsCategory {
     ACHIEVEMENTS,
     PLAYBACK,
     BETA,
+    LANGUAGE,
     SYSTEM
 }
 
@@ -105,6 +107,8 @@ enum class SettingsCategory {
 internal fun ProfileScreen(
     openLiquidGlass: Boolean = false,
     onLiquidGlassOpened: () -> Unit = {},
+    onboardingMode: Boolean = false,
+    onFinishOnboarding: (() -> Unit)? = null,
     totalSongsCount: Int,
     localSongsCount: Int,
     favoritesCount: Int,
@@ -249,6 +253,8 @@ internal fun ProfileScreen(
         AppIconOption.CLAWD -> Color(0xFFFF8A5C)
         AppIconOption.CALICO -> Color(0xFFC9803F)
         AppIconOption.SHOCKED -> Color(0xFF9AA392)
+        AppIconOption.SERNOST -> Color(0xFFC9B13C)
+        AppIconOption.COMMON -> Color(0xFF8C8F7A)
     }
     val screenWidthPx = with(headerDensity) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }
     val previewOffset = Modifier.graphicsLayer {
@@ -342,11 +348,12 @@ internal fun ProfileScreen(
                 }
 
                 val waveGradTitle = when (strings) {
-                    com.lormusic.app.model.StringsEn -> "Live 'My Wave' cover gradient"
-                    com.lormusic.app.model.StringsUk -> "Живий градієнт «Моєї хвилі»"
-                    com.lormusic.app.model.StringsDe -> "Lebendiger Farbverlauf für Meine Welle"
-                    com.lormusic.app.model.StringsPl -> "Żywy gradient «Mojej fali»"
-                    else -> "Живой градиент «Моей волны»"
+                    com.lormusic.app.model.StringsEn -> "Live 'Flow' cover gradient"
+                    com.lormusic.app.model.StringsUk -> "Живий градієнт «Потоку»"
+                    com.lormusic.app.model.StringsDe -> "Lebendiger Farbverlauf für Flow"
+                    com.lormusic.app.model.StringsPl -> "Żywy gradient «Strumienia»"
+                    com.lormusic.app.model.StringsKk -> "«Ағын» тірі градиенті"
+                    else -> "Живой градиент «Потока»"
                 }
                 val waveGradDesc = when (strings) {
                     com.lormusic.app.model.StringsEn -> "Powerful moving gradient and Play button color from wave track covers"
@@ -384,6 +391,123 @@ internal fun ProfileScreen(
                                     Switch(
                                         checked = betaSeparateHeaderBubbles,
                                         onCheckedChange = onToggleBetaSeparateHeaderBubbles
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            val newYearEnabled = remember(context) { com.lormusic.app.ui.components.newYearModePreference(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            when (appLanguage.contentLanguageCode) {
+                                                "ru" -> "Новогодний режим"
+                                                "kk" -> "Жаңа жылдық режим"
+                                                "uk" -> "Новорічний режим"
+                                                "de" -> "Neujahrsmodus"
+                                                "pl" -> "Tryb noworoczny"
+                                                else -> "New Year mode"
+                                            }
+                                        )
+                                        com.lormusic.app.ui.components.NewBadge()
+                                    }
+                                },
+                                supportingContent = {
+                                    Text(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Праздничные гирлянды на шапках экранов"
+                                            "kk" -> "Экран тақырыптарында мерекелік гирляндалар"
+                                            "uk" -> "Святкові гірлянди на шапках екранів"
+                                            "de" -> "Festliche Lichterketten in den Kopfzeilen"
+                                            "pl" -> "Świąteczne lampki w nagłówkach ekranów"
+                                            else -> "Festive garlands on screen headers"
+                                        }
+                                    )
+                                },
+                                leadingContent = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = newYearEnabled.value,
+                                        onCheckedChange = { com.lormusic.app.ui.components.setNewYearMode(context, it) }
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            val snowEnabled = remember(context) { com.lormusic.app.ui.components.snowModePreference(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            if (appLanguage.contentLanguageCode == "en") "Greyness and Greyishness" else "Серость и серность"
+                                        )
+                                        com.lormusic.app.ui.components.NewBadge()
+                                    }
+                                },
+                                supportingContent = {
+                                    Text(
+                                        if (appLanguage.contentLanguageCode == "en") "Cats fall over the interface instead of snowflakes" else "Поверх интерфейса падают коты вместо снежинок"
+                                    )
+                                },
+                                leadingContent = { Icon(Icons.Filled.Pets, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = snowEnabled.value,
+                                        onCheckedChange = { com.lormusic.app.ui.components.setSnowMode(context, it) }
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            val adsEnabled = remember(context) { com.lormusic.app.ui.components.KlopyAds.enabled(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = { Text("Реклама") },
+                                supportingContent = { Text("Шуточная, 5 вариантов. РЕКЛАМА") },
+                                leadingContent = { Icon(Icons.Filled.Notifications, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = adsEnabled.value,
+                                        onCheckedChange = { com.lormusic.app.ui.components.KlopyAds.setEnabled(context, it) }
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            val legacyEnabled = remember(context) { com.lormusic.app.ui.components.legacyDesignPreference(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            when (appLanguage.contentLanguageCode) {
+                                                "ru" -> "Старый дизайн"
+                                                "kk" -> "Ескі дизайн"
+                                                "uk" -> "Старий дизайн"
+                                                "de" -> "Altes Design"
+                                                "pl" -> "Stary wygląd"
+                                                else -> "Classic design"
+                                            }
+                                        )
+                                        com.lormusic.app.ui.components.NewBadge()
+                                    }
+                                },
+                                supportingContent = {
+                                    Text(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Вернуть прежний вид мини-плеера и диалоговых окон"
+                                            "kk" -> "Мини-плеер мен диалог терезелерінің бұрынғы түрін қайтару"
+                                            "uk" -> "Повернути колишній вигляд міні-плеєра та діалогових вікон"
+                                            "de" -> "Früheres Aussehen von Mini-Player und Dialogen wiederherstellen"
+                                            "pl" -> "Przywróć poprzedni wygląd mini-odtwarzacza i okien dialogowych"
+                                            else -> "Restore the previous look of the mini player and dialogs"
+                                        }
+                                    )
+                                },
+                                leadingContent = { Icon(Icons.Filled.History, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = legacyEnabled.value,
+                                        onCheckedChange = { com.lormusic.app.ui.components.setLegacyDesign(context, it) }
                                     )
                                 }
                             )
@@ -937,6 +1061,46 @@ internal fun ProfileScreen(
                                     )
                                 }
                             )
+                            SettingsDivider()
+                            val joinedNav = remember(context) { com.lormusic.app.ui.components.liquidGlassJoinedNavPreference(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            when (appLanguage.contentLanguageCode) {
+                                                "ru" -> "Соединённая панель навигации"
+                                                "kk" -> "Біріктірілген навигация панелі"
+                                                "uk" -> "Об'єднана панель навігації"
+                                                "de" -> "Verbundene Navigationsleiste"
+                                                "pl" -> "Połączony pasek nawigacji"
+                                                else -> "Joined navigation bar"
+                                            },
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        com.lormusic.app.ui.components.NewBadge()
+                                    }
+                                },
+                                supportingContent = {
+                                    Text(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Кнопка поиска объединяется с основной панелью навигации"
+                                            "kk" -> "Іздеу батырмасы негізгі навигация панелімен біріктіріледі"
+                                            "uk" -> "Кнопка пошуку об'єднується з основною панеллю навігації"
+                                            "de" -> "Suchschaltfläche wird mit der Navigationsleiste verbunden"
+                                            "pl" -> "Przycisk wyszukiwania łączy się z głównym paskiem nawigacji"
+                                            else -> "Merge the search button with the main navigation bar"
+                                        }
+                                    )
+                                },
+                                leadingContent = { Icon(Icons.Filled.ViewCarousel, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = joinedNav.value,
+                                        onCheckedChange = { com.lormusic.app.ui.components.setLiquidGlassJoinedNav(context, it) }
+                                    )
+                                }
+                            )
                     } }
                     Spacer(Modifier.height(12.dp))
                     com.lormusic.app.ui.components.GlassTransparencySettings(
@@ -1102,12 +1266,14 @@ internal fun ProfileScreen(
                                 Entry("Тетрадь в клеточку", Icons.Filled.Edit, "Рисуй синей пастой") { showNotebook = true }
                                 SettingsDivider()
                                 Entry("Всякая хрень", Icons.Filled.Pets, "Мяу, погладить кота, спросить Claude") { showFunStuff = true }
+                                SettingsDivider()
+                                Entry("РЕКЛАМА", Icons.Filled.Notifications, "Серость: выбор настоящих котов. Нажми, чтобы узнать больше") {
+                                    com.lormusic.app.ui.components.KlopyAds.request(context, force = true)
+                                }
                             }
                         }
                         Surface(modifier = cardChrome(), shape = systemShape, color = if (glassCards || enableBlur && !pureMaterialYou) Color.Transparent else card) {
                             Column {
-                                Entry(strings.languageTitle, Icons.Filled.Language, appLanguage.getLabel(strings)) { showLanguageDialog = true }
-                                SettingsDivider()
                                 Entry(strings.backupTitle, Icons.Filled.Backup, strings.backupDesc) { showBackupDialog = true }
                             }
                         }
@@ -1276,6 +1442,47 @@ internal fun ProfileScreen(
                                         )
                                         SettingsDivider()
                                         ListItem(
+                                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                            headlineContent = {
+                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Text(
+                                                        when (appLanguage.contentLanguageCode) {
+                                                            "ru" -> "Язык"
+                                                            "kk" -> "Тіл"
+                                                            "uk" -> "Мова"
+                                                            "de" -> "Sprache"
+                                                            "pl" -> "Język"
+                                                            else -> "Language"
+                                                        },
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                    com.lormusic.app.ui.components.NewBadge()
+                                                }
+                                            },
+                                            supportingContent = {
+                                                Text(
+                                                    when (appLanguage.contentLanguageCode) {
+                                                        "ru" -> "Выбор языка интерфейса"
+                                                        "kk" -> "Интерфейс тілін таңдау"
+                                                        "uk" -> "Вибір мови інтерфейсу"
+                                                        "de" -> "Oberflächensprache wählen"
+                                                        "pl" -> "Wybór języka interfejsu"
+                                                        else -> "Choose interface language"
+                                                    }
+                                                )
+                                            },
+                                            leadingContent = {
+                                                CategoryIconBadge(
+                                                    icon = Icons.Filled.Translate,
+                                                    tintA = androidx.compose.ui.graphics.lerp(primary, Color(0xFF607D8B), 0.3f),
+                                                    tintB = primary.copy(alpha = 0.85f)
+                                                )
+                                            },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)) },
+                                            modifier = Modifier.clickable { activeCategory = SettingsCategory.LANGUAGE }
+                                        )
+                                        SettingsDivider()
+                                        ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                                             headlineContent = { Text(strings.settingsCategorySystem, fontWeight = FontWeight.SemiBold) },
                                             supportingContent = { Text(strings.settingsCategorySystemDesc) },
@@ -1291,6 +1498,7 @@ internal fun ProfileScreen(
                                         )
                                     }
                                 }
+                                com.lormusic.app.ui.components.KlopyBottomRow()
                             }
                 }
 
@@ -1330,12 +1538,67 @@ internal fun ProfileScreen(
                             Column {
                                 when (category) {
                                     SettingsCategory.LIQUID_GLASS -> LiquidGlassContent()
-                                    SettingsCategory.APPEARANCE -> AppearanceContent(includeIconSelector = true)
+                                    SettingsCategory.APPEARANCE -> AppearanceContent(includeIconSelector = !onboardingMode)
                                     SettingsCategory.MATERIAL_YOU -> MaterialYouContent()
                                     SettingsCategory.NAVIGATION -> NavigationContent()
                                     SettingsCategory.PLAYBACK -> PlaybackContent()
                                     SettingsCategory.ACHIEVEMENTS -> com.lormusic.app.AchievementSettings(awards, appLanguage.contentLanguageCode)
                                     SettingsCategory.BETA -> BetaContent()
+                                    SettingsCategory.LANGUAGE -> {
+                                        Surface(
+                                            shape = RoundedCornerShape(24.dp),
+                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp)
+                                        ) {
+                                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                                                val entries = com.lormusic.app.model.AppLanguage.entries
+                                                entries.forEachIndexed { idx, lang ->
+                                                    val isSelected = lang == appLanguage
+                                                    Surface(
+                                                        onClick = { onSelectLanguage(lang) },
+                                                        shape = RoundedCornerShape(16.dp),
+                                                        color = if (isSelected) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 16.dp, vertical = 18.dp),
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            RadioButton(
+                                                                selected = isSelected,
+                                                                onClick = null,
+                                                                colors = RadioButtonDefaults.colors(
+                                                                    selectedColor = MaterialTheme.colorScheme.onSurface,
+                                                                    unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                                                )
+                                                            )
+                                                            Spacer(Modifier.width(14.dp))
+                                                            com.lormusic.app.ui.components.LanguageFlag(lang, width = 38.dp, height = 26.dp)
+                                                            Spacer(Modifier.width(16.dp))
+                                                            Text(
+                                                                text = lang.getLabel(strings),
+                                                                style = MaterialTheme.typography.titleMedium,
+                                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                                color = MaterialTheme.colorScheme.onSurface
+                                                            )
+                                                        }
+                                                    }
+                                                    if (idx < entries.lastIndex && !isSelected && entries[idx + 1] != appLanguage) {
+                                                        HorizontalDivider(
+                                                            modifier = Modifier.padding(horizontal = 16.dp),
+                                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                     SettingsCategory.SYSTEM -> CompositionLocalProvider(
                                         io.github.ntvien.liquidglass.LocalGlassBackdrops provides systemBackdrops
                                     ) { SystemContent() }
@@ -1347,6 +1610,20 @@ internal fun ProfileScreen(
                 }
 
                 Spacer(Modifier.height(210.dp))
+            }
+        }
+        if (onboardingMode && onFinishOnboarding != null) {
+            Button(
+                onClick = onFinishOnboarding,
+                shape = CircleShape,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 14.dp)
+                    .height(54.dp)
+            ) {
+                Text(strings.done, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         }
         Box(
@@ -1365,6 +1642,14 @@ internal fun ProfileScreen(
                 SettingsCategory.PLAYBACK -> strings.settingsCategoryPlayback
                 SettingsCategory.ACHIEVEMENTS -> beta190Text("Достижения", "Achievements", "Досягнення", "Erfolge", "Osiągnięcia")
                 SettingsCategory.BETA -> strings.settingsCategoryBeta
+                SettingsCategory.LANGUAGE -> when (appLanguage.contentLanguageCode) {
+                    "ru" -> "Язык"
+                    "kk" -> "Тіл"
+                    "uk" -> "Мова"
+                    "de" -> "Sprache"
+                    "pl" -> "Język"
+                    else -> "Language"
+                }
                 SettingsCategory.SYSTEM -> strings.settingsCategorySystem
                 null -> strings.navSettings
             } else strings.navSettings
@@ -1376,6 +1661,7 @@ internal fun ProfileScreen(
                 SettingsCategory.PLAYBACK -> Icons.Filled.MusicNote
                 SettingsCategory.ACHIEVEMENTS -> Icons.Filled.EmojiEvents
                 SettingsCategory.BETA -> Icons.Filled.Science
+                SettingsCategory.LANGUAGE -> Icons.Filled.Language
                 SettingsCategory.SYSTEM -> Icons.Filled.Sync
                 null -> Icons.Filled.MoreVert
             }

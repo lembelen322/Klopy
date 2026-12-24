@@ -252,6 +252,8 @@ fun AppIconVectorPreview(
         AppIconOption.CLAWD -> R.drawable.klopy_icon_5
         AppIconOption.CALICO -> R.drawable.klopy_icon_6
         AppIconOption.SHOCKED -> R.drawable.klopy_icon_7
+        AppIconOption.SERNOST -> R.drawable.klopy_icon_8
+        AppIconOption.COMMON -> R.drawable.klopy_icon_9
     }
     Image(
         painter = painterResource(photo),

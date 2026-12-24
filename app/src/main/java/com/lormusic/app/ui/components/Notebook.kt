@@ -40,6 +40,7 @@ import androidx.compose.ui.window.DialogProperties
 
 private const val NOTEBOOK_PREFS = "klopy_notebook"
 private const val NOTEBOOK_KEY = "strokes_v1"
+private const val NOTEBOOK_KEY_LINED = "strokes_lined_v1"
 private const val MAX_SAVED_CHARS = 700_000
 
 /** Strokes are saved as tenths of dp so a drawing survives rotation and density changes. */
@@ -61,15 +62,16 @@ private fun decodeStrokes(raw: String, density: Float): List<List<Offset>> {
     }
 }
 
-/** A squared school notebook page you can draw on with a blue ballpoint pen. */
+/** A school notebook page (squared or lined) you can draw on with a blue ballpoint pen. */
 @Composable
-fun NotebookDialog(onDismiss: () -> Unit) {
+fun NotebookDialog(lined: Boolean = false, onDismiss: () -> Unit) {
+    val key = if (lined) NOTEBOOK_KEY_LINED else NOTEBOOK_KEY
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val prefs = remember { context.getSharedPreferences(NOTEBOOK_PREFS, Context.MODE_PRIVATE) }
     val strokes = remember {
         mutableStateListOf<List<Offset>>().apply {
-            addAll(decodeStrokes(prefs.getString(NOTEBOOK_KEY, "").orEmpty(), density))
+            addAll(decodeStrokes(prefs.getString(key, "").orEmpty(), density))
         }
     }
     val current = remember { mutableStateListOf<Offset>() }
@@ -78,7 +80,7 @@ fun NotebookDialog(onDismiss: () -> Unit) {
 
     fun save() {
         val encoded = encodeStrokes(strokes, density)
-        if (encoded.length <= MAX_SAVED_CHARS) prefs.edit().putString(NOTEBOOK_KEY, encoded).apply()
+        if (encoded.length <= MAX_SAVED_CHARS) prefs.edit().putString(key, encoded).apply()
     }
 
     fun finishStroke() {
@@ -119,20 +121,24 @@ fun NotebookDialog(onDismiss: () -> Unit) {
                             )
                         }
                 ) {
-                    val cell = 20.dp.toPx()
+                    val cell = if (lined) 28.dp.toPx() else 20.dp.toPx()
                     val grid = Color(0xFFBBD0F0)
-                    var x = 0f
-                    while (x <= size.width) {
-                        drawLine(grid, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
-                        x += cell
+                    if (!lined) {
+                        var x = 0f
+                        while (x <= size.width) {
+                            drawLine(grid, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
+                            x += cell
+                        }
                     }
-                    var y = 0f
+                    // a lined notebook starts a little lower than a squared one
+                    var y = if (lined) cell * 2f else 0f
                     while (y <= size.height) {
                         drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
                         y += cell
                     }
                     // red margin of a school notebook
-                    drawLine(Color(0xFFE06666), Offset(cell * 2f, 0f), Offset(cell * 2f, size.height), strokeWidth = 2f)
+                    val marginX = if (lined) 44.dp.toPx() else cell * 2f
+                    drawLine(Color(0xFFE06666), Offset(marginX, 0f), Offset(marginX, size.height), strokeWidth = 2f)
 
                     val penWidth = 2.4.dp.toPx()
                     fun render(points: List<Offset>) {
@@ -152,7 +158,7 @@ fun NotebookDialog(onDismiss: () -> Unit) {
                 }
 
                 Text(
-                    "Тетрадь по музыке",
+                    if (lined) "Тетрадь по литературе" else "Тетрадь по музыке",
                     color = ink,
                     fontFamily = FontFamily.Cursive,
                     fontSize = 26.sp,

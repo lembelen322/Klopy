@@ -137,7 +137,8 @@ enum class AppAccentColor(
     DUSTY_ROSE("Dusty Rose", 0xFFC47FA3),
     CHERRY_WINE("Cherry Wine", 0xFFB65D70, lightHex = 0xFFE8A3B2, deepHex = 0xFF713344),
     SMOKY_INDIGO("Smoky Indigo", 0xFF6469AD, lightHex = 0xFFB2B5EF, deepHex = 0xFF393C76),
-    BURNT_AMBER("Burnt Amber", 0xFFC48250, lightHex = 0xFFF0B98F, deepHex = 0xFF80502F);
+    BURNT_AMBER("Burnt Amber", 0xFFC48250, lightHex = 0xFFF0B98F, deepHex = 0xFF80502F),
+    VELVET_PLUM("Velvet Plum", 0xFF805477, lightHex = 0xFFD5B4D2, deepHex = 0xFF432C46);
 
     fun getDisplayName(strings: AppStrings): String {
         if (!isDefault) return baseName
@@ -159,7 +160,9 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
     SURPRISED("Удивлённый кот", "Кот, который только что увидел баг", "com.lormusic.app.MainActivityAliasSurprised"),
     CLAWD("Clawd", "Пиксельный Clawd с ноутбуком", "com.lormusic.app.MainActivityAliasClawd"),
     CALICO("Трёхцветный кот", "Кот, у которого глаза больше, чем планы", "com.lormusic.app.MainActivityAliasCalico"),
-    SHOCKED("Кот в шоке", "Кот, который увидел код от ИИ", "com.lormusic.app.MainActivityAliasShocked");
+    SHOCKED("Кот в шоке", "Кот, который увидел код от ИИ", "com.lormusic.app.MainActivityAliasShocked"),
+    SERNOST("Серность", "Серость, но золотая", "com.lormusic.app.MainActivityAliasSernost"),
+    COMMON("Кот обыкновенный", "Самый обыкновенный кот. Ничего особенного", "com.lormusic.app.MainActivityAliasCommon");
 
     fun getDisplayName(strings: AppStrings): String = when (this) {
         REGULAR -> when (strings) {
@@ -203,6 +206,20 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
             StringsUk -> "Кіт у шоці"
             StringsDe -> "Schockierte Katze"
             StringsPl -> "Kot w szoku"
+            else -> label
+        }
+        SERNOST -> when (strings) {
+            StringsEn -> "Greyishness"
+            StringsUk -> "Сірість"
+            StringsDe -> "Grauheit"
+            StringsPl -> "Szarość"
+            else -> label
+        }
+        COMMON -> when (strings) {
+            StringsEn -> "Common cat"
+            StringsUk -> "Звичайний кіт"
+            StringsDe -> "Hauskatze"
+            StringsPl -> "Zwykły kot"
             else -> label
         }
     }
@@ -255,6 +272,20 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
             StringsUk -> "Кіт, який побачив код від ШІ"
             StringsDe -> "Eine Katze, die KI-Code gesehen hat"
             StringsPl -> "Kot, który zobaczył kod napisany przez AI"
+            else -> subtitle
+        }
+        SERNOST -> when (strings) {
+            StringsEn -> "Greyness, but golden"
+            StringsUk -> "Сірість, але золота"
+            StringsDe -> "Grauheit, aber golden"
+            StringsPl -> "Szarość, ale złota"
+            else -> subtitle
+        }
+        COMMON -> when (strings) {
+            StringsEn -> "The most ordinary cat. Nothing special"
+            StringsUk -> "Найзвичайніший кіт. Нічого особливого"
+            StringsDe -> "Die gewöhnlichste Katze. Nichts Besonderes"
+            StringsPl -> "Najzwyklejszy kot. Nic szczególnego"
             else -> subtitle
         }
     }

@@ -1,7 +1,7 @@
 package com.lormusic.app.ui.components
 
 import com.lormusic.app.ui.icons.Icon
-import androidx.activity.compose.BackHandler
+import com.lormusic.app.ui.components.PreviewBackHandler as BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -175,12 +175,14 @@ fun ArtistProfileDialog(
             }
         }
     }
+    var artistBackProgress by remember { mutableFloatStateOf(0f) }
     if (selectedAlbum == null) {
-        BackHandler { onDismiss() }
+        BackHandler(previewOverride = { artistBackProgress = it }) { onDismiss() }
     }
     Surface(
         modifier = Modifier
             .fillMaxSize()
+            .backPreviewTransform { artistBackProgress }
             .statusBarsPadding(),
         color = MaterialTheme.colorScheme.background
     ) {
@@ -200,7 +202,8 @@ fun ArtistProfileDialog(
                 label = "albumNav"
             ) { targetAlbum ->
                 if (targetAlbum != null) {
-                    BackHandler { selectedAlbum = null }
+                    var albumBackProgress by remember { mutableFloatStateOf(0f) }
+                    BackHandler(previewOverride = { albumBackProgress = it }) { selectedAlbum = null }
                     val (albumName, albumSongs) = targetAlbum
                     val initialPlayableSongs = remember(albumSongs) { albumSongs.filter { it.uri.isNotBlank() } }
                     val fallbackCoverSong = remember(albumSongs) { albumSongs.firstOrNull() }

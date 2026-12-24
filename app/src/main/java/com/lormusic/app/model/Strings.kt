@@ -613,7 +613,7 @@ val StringsRu = AppStrings(
     radioMixesSubtitle = "Подборки без рекламы по твоему вкусу",
     recommendationsTitle = "Рекомендации для тебя",
     recommendationsSubtitle = "Скачивай любой трек в MP3 со всеми тегами и обложкой",
-    myWaveTitle = "Моя волна",
+    myWaveTitle = "Поток",
     searchTitle = "Поиск",
     signInGoogle = "Войти через Google",
     googleRequiredTitle = "Требуется вход в Google",
@@ -818,7 +818,7 @@ val StringsRu = AppStrings(
     nothingFoundQuery = "Ничего не найдено по запросу «%s»",
     ytHome = "Главная",
     ytLibraries = "Библиотеки",
-    ytMyWave = "Моя волна",
+    ytMyWave = "Поток",
     searchInLibrary = "Поиск в медиатеке",
     searchInYtMusic = "Поиск YouTube Music",
     googleSignInTitle = "Вход в YouTube Music (Google)",
@@ -942,7 +942,7 @@ val StringsRu = AppStrings(
         betaDynamicPlaybackContextTitle = "Контекст воспроизведения",
         betaDynamicPlaybackContextDesc = "Отображать происхождение трека («Из альбома», «Из радио», «Сингл») вместо «Сейчас играет»",
         fromAlbum = "Из альбома",
-        fromMyWave = "Из Моей волны",
+        fromMyWave = "Из Потока",
         fromRadio = "Из радио",
         singleTrack = "Сингл",
         fromPlaylist = "Из плейлиста",
@@ -980,11 +980,11 @@ val StringsEn = AppStrings(
     radioMixesSubtitle = "Ad-free mixes tuned to your taste",
     recommendationsTitle = "Recommended for You",
     recommendationsSubtitle = "Download any track in MP3 with all tags and artwork",
-    myWaveTitle = "My Wave",
+    myWaveTitle = "Flow",
     searchTitle = "Search",
     signInGoogle = "Sign in with Google",
     googleRequiredTitle = "Google Sign-In Required",
-    googleRequiredDesc = "Sign in to your Google account to access recommendations, history, and My Wave.",
+    googleRequiredDesc = "Sign in to your Google account to access recommendations, history, and Flow.",
     backToLocal = "Back to local music",
     syncWithGoogle = "Sync with YouTube Music",
     switchAccount = "Switch account",
@@ -1185,7 +1185,7 @@ val StringsEn = AppStrings(
     nothingFoundQuery = "Nothing found for \"%s\"",
     ytHome = "Home",
     ytLibraries = "Libraries",
-    ytMyWave = "My Wave",
+    ytMyWave = "Flow",
     searchInLibrary = "Search in library",
     searchInYtMusic = "Search YouTube Music",
     googleSignInTitle = "Sign in to YouTube Music (Google)",
@@ -1309,7 +1309,7 @@ val StringsEn = AppStrings(
         betaDynamicPlaybackContextTitle = "Playback context",
         betaDynamicPlaybackContextDesc = "Display track origin (\"From album\", \"From radio\", \"Single\") instead of \"Now playing\"",
         fromAlbum = "From album",
-        fromMyWave = "From My Wave",
+        fromMyWave = "From Flow",
         fromRadio = "From radio",
         singleTrack = "Single",
         fromPlaylist = "From playlist",
@@ -1394,7 +1394,7 @@ val StringsUk = AppStrings(
     radioMixesSubtitle = "Добірки без реклами на твій смак",
     recommendationsTitle = "Рекомендації для тебе",
     recommendationsSubtitle = "Завантажуй будь-який трек в MP3 з усіма тегами та обкладинкою",
-    myWaveTitle = "Моя хвиля",
+    myWaveTitle = "Потік",
     searchTitle = "Пошук",
     signInGoogle = "Увійти через Google",
     googleRequiredTitle = "Потрібен вхід в Google",
@@ -1599,7 +1599,7 @@ val StringsUk = AppStrings(
     nothingFoundQuery = "Нічого не знайдено за запитом «%s»",
     ytHome = "Головна",
     ytLibraries = "Бібліотеки",
-    ytMyWave = "Моя хвиля",
+    ytMyWave = "Потік",
     searchInLibrary = "Пошук у медіатеці",
     searchInYtMusic = "Пошук YouTube Music",
     googleSignInTitle = "Вхід у YouTube Music (Google)",
@@ -1808,7 +1808,7 @@ val StringsPl = AppStrings(
     radioMixesSubtitle = "Składanki bez reklam dopasowane do Twojego gustu",
     recommendationsTitle = "Polecane dla Ciebie",
     recommendationsSubtitle = "Pobierz dowolny utwór w MP3 ze wszystkimi tagami i okładką",
-    myWaveTitle = "Moja fala",
+    myWaveTitle = "Strumień",
     searchTitle = "Szukaj",
     signInGoogle = "Zaloguj przez Google",
     googleRequiredTitle = "Wymagane logowanie Google",
@@ -2013,7 +2013,7 @@ val StringsPl = AppStrings(
     nothingFoundQuery = "Nic nie znaleziono dla „%s”",
     ytHome = "Główna",
     ytLibraries = "Biblioteki",
-    ytMyWave = "Moja fala",
+    ytMyWave = "Strumień",
     searchInLibrary = "Szukaj w bibliotece",
     searchInYtMusic = "Szukaj w YouTube Music",
     googleSignInTitle = "Logowanie do YouTube Music (Google)",
@@ -2202,6 +2202,7 @@ fun resolveStrings(language: AppLanguage): AppStrings {
     return when (language) {
         AppLanguage.RANDOM -> StringsRandom
         AppLanguage.RU -> StringsRu
+        AppLanguage.KK -> StringsKk
         AppLanguage.EN -> StringsEn
         AppLanguage.UK -> StringsUk
         AppLanguage.PL -> StringsPl
@@ -2209,6 +2210,7 @@ fun resolveStrings(language: AppLanguage): AppStrings {
         AppLanguage.SYSTEM -> {
             val lang = Locale.getDefault().language.lowercase()
             when {
+                lang.startsWith("kk") -> StringsKk
                 lang.startsWith("uk") -> StringsUk
                 lang.startsWith("pl") -> StringsPl
                 lang.startsWith("de") -> StringsDe
