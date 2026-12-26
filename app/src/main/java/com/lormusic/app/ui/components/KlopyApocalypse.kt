@@ -74,7 +74,15 @@ fun KlopyBottomRow() {
     var bread by remember { mutableStateOf(false) }
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 14.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        KlopyCheese(Modifier.size(82.dp))
+        KlopyTree(Modifier.size(104.dp))
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {

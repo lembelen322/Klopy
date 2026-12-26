@@ -81,6 +81,15 @@ import com.lormusic.app.model.AppIconOption
 import com.lormusic.app.model.LocalStrings
 import com.lormusic.app.model.ThemeMode
 import com.lormusic.app.ui.components.AppIconVectorPreview
+import com.lormusic.app.ui.components.meltAnchor
+import com.lormusic.app.ui.components.parallax
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.lormusic.app.ui.components.parallax
+import androidx.compose.material.icons.outlined.SpatialAudio
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
 import com.lormusic.app.ui.components.PlaybackSpeedAutoUpdaterDialog
 import com.lormusic.app.ui.components.ThemeAutoUpdaterDialog
 import com.lormusic.app.ui.components.appBackdropSource
@@ -93,10 +102,12 @@ import dev.chrisbanes.haze.hazeSource
 
 enum class SettingsCategory {
     APPEARANCE,
+    EMOJI_STORE,
     LIQUID_GLASS,
     NAVIGATION,
     MATERIAL_YOU,
     ACHIEVEMENTS,
+    LORRAINE,
     PLAYBACK,
     BETA,
     LANGUAGE,
@@ -107,6 +118,12 @@ enum class SettingsCategory {
 internal fun ProfileScreen(
     openLiquidGlass: Boolean = false,
     onLiquidGlassOpened: () -> Unit = {},
+    openNavigation: Boolean = false,
+    onNavigationOpened: () -> Unit = {},
+    openLorraineSettings: Boolean = false,
+    onLorraineSettingsOpened: () -> Unit = {},
+    returnToLorraineOnBack: Boolean = false,
+    onReturnToLorraine: () -> Unit = {},
     onboardingMode: Boolean = false,
     onFinishOnboarding: (() -> Unit)? = null,
     totalSongsCount: Int,
@@ -147,6 +164,7 @@ internal fun ProfileScreen(
     onCheckForUpdates: () -> Unit = {},
     onUnlockBetaTesterJokes: (String) -> Boolean = { false },
     onToggleBetaTesterJokes: (Boolean) -> Unit = {},
+    onOpenUpdaterPreview: () -> Unit = {},
     betaHideDividers: Boolean = false,
     useAlbumArtGradient: Boolean = true,
     useMyWaveCoverGradient: Boolean = false,
@@ -209,6 +227,7 @@ internal fun ProfileScreen(
     var showSpeedDialog by remember { mutableStateOf(false) }
     var showSleepDialog by remember { mutableStateOf(false) }
     var showEqualizerSheet by remember { mutableStateOf(false) }
+    var showEffectsSheet by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showLiquidGlassWarning by remember { mutableStateOf<String?>(null) }
     val isLiquidGlassSupported = Build.VERSION.SDK_INT >= 33
@@ -229,6 +248,18 @@ internal fun ProfileScreen(
             onLiquidGlassOpened()
         }
     }
+    LaunchedEffect(openNavigation) {
+        if (openNavigation) {
+            activeCategory = SettingsCategory.NAVIGATION
+            onNavigationOpened()
+        }
+    }
+    LaunchedEffect(openLorraineSettings) {
+        if (openLorraineSettings) {
+            activeCategory = SettingsCategory.LORRAINE
+            onLorraineSettingsOpened()
+        }
+    }
 
     var showNavigationPreview by rememberSaveable { mutableStateOf(prefs.getShowNavigationPreview()) }
     LaunchedEffect(activeCategory) {
@@ -237,12 +268,26 @@ internal fun ProfileScreen(
     DisposableEffect(Unit) { onDispose { onCategoryOpenChange(false) } }
     val headerDensity = LocalDensity.current
     var profileHeaderHeight by remember { mutableStateOf(164.dp) }
+    val headerBottom = remember { mutableFloatStateOf(0f) }
     val scrollState = rememberScrollState()
+    val systemMelt = remember { com.lormusic.app.ui.components.MeltState(scrollState, headerBottom) }
+    if (activeCategory == SettingsCategory.SYSTEM) com.lormusic.app.ui.components.SettleMelt(systemMelt)
     LaunchedEffect(activeCategory) {
+        if (activeCategory != SettingsCategory.SYSTEM) systemMelt.rest = null
         scrollState.scrollTo(0)
     }
     var backPreview by remember { mutableFloatStateOf(0f) }
-    BackHandler(enabled = activeCategory != null, previewOverride = { backPreview = it }) { activeCategory = null }
+    val handleCategoryBack: () -> Unit = {
+        if (activeCategory == SettingsCategory.EMOJI_STORE) {
+            activeCategory = SettingsCategory.APPEARANCE
+        } else if (activeCategory == SettingsCategory.LORRAINE && returnToLorraineOnBack) {
+            activeCategory = null
+            onReturnToLorraine()
+        } else {
+            activeCategory = null
+        }
+    }
+    BackHandler(enabled = activeCategory != null, previewOverride = { backPreview = it }, onBack = handleCategoryBack)
 
     val systemLabels = com.lormusic.app.ui.components.systemLabels(strings)
     val glow = when (selectedAppIcon) {
@@ -288,7 +333,7 @@ internal fun ProfileScreen(
                 .fillMaxSize()
                 .background(if (activeCategory == SettingsCategory.SYSTEM) Color.Transparent else MaterialTheme.colorScheme.background)
                 .then(if (hazeState != null) Modifier.hazeSource(state = hazeState) else Modifier)
-                .then(if ((showLanguageDialog || showSleepDialog || showThemeDialog || showAccentColorDialog || showSpeedDialog || showEqualizerSheet || easterEggStage > 0) && enableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Modifier.blur(24.dp) else Modifier)
+                .then(if ((showLanguageDialog || showSleepDialog || showThemeDialog || showAccentColorDialog || showSpeedDialog || showEqualizerSheet || showEffectsSheet || easterEggStage > 0) && enableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Modifier.blur(24.dp) else Modifier)
                 .appBackdropSource()
 
         ) {
@@ -410,7 +455,6 @@ internal fun ProfileScreen(
                                                 else -> "New Year mode"
                                             }
                                         )
-                                        com.lormusic.app.ui.components.NewBadge()
                                     }
                                 },
                                 supportingContent = {
@@ -442,7 +486,6 @@ internal fun ProfileScreen(
                                         Text(
                                             if (appLanguage.contentLanguageCode == "en") "Greyness and Greyishness" else "Серость и серность"
                                         )
-                                        com.lormusic.app.ui.components.NewBadge()
                                     }
                                 },
                                 supportingContent = {
@@ -458,6 +501,36 @@ internal fun ProfileScreen(
                                     )
                                 }
                             )
+                            SettingsDivider()
+                            var askEpilepsy by remember { mutableStateOf(false) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = { Text("Режим эпилепсии") },
+                                supportingContent = { Text("Обложки ярко мерцают. Выключается после перезапуска") },
+                                leadingContent = { Icon(Icons.Filled.Warning, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = com.lormusic.app.ui.components.KlopyEpilepsy.enabled.value,
+                                        onCheckedChange = {
+                                            if (it) askEpilepsy = true else com.lormusic.app.ui.components.KlopyEpilepsy.enabled.value = false
+                                        }
+                                    )
+                                }
+                            )
+                            if (askEpilepsy) {
+                                androidx.compose.material3.AlertDialog(
+                                    onDismissRequest = { askEpilepsy = false },
+                                    title = { Text("Мерцающий свет") },
+                                    text = { Text("Мерцание может вызвать приступ у людей с фоточувствительностью, даже если раньше приступов не было. Не включай, если у тебя или у того, кто смотрит в экран, эпилепсия. Стало плохо: отвернись и выключи.") },
+                                    confirmButton = {
+                                        androidx.compose.material3.TextButton(onClick = {
+                                            askEpilepsy = false
+                                            com.lormusic.app.ui.components.KlopyEpilepsy.enabled.value = true
+                                        }) { Text("Понял, включить") }
+                                    },
+                                    dismissButton = { androidx.compose.material3.TextButton(onClick = { askEpilepsy = false }) { Text("Не надо") } }
+                                )
+                            }
                             SettingsDivider()
                             val adsEnabled = remember(context) { com.lormusic.app.ui.components.KlopyAds.enabled(context) }
                             ListItem(
@@ -488,7 +561,6 @@ internal fun ProfileScreen(
                                                 else -> "Classic design"
                                             }
                                         )
-                                        com.lormusic.app.ui.components.NewBadge()
                                     }
                                 },
                                 supportingContent = {
@@ -511,6 +583,102 @@ internal fun ProfileScreen(
                                     )
                                 }
                             )
+                            SettingsDivider()
+                            val noticeSwitches = remember { com.lormusic.app.NoticeSwitches.of(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = {
+                                    Text(beta190Text("Тактильный отклик", "Haptics", "Тактильний відгук", "Haptik", "Haptyka"))
+                                },
+                                supportingContent = {
+                                    Text(beta190Text("Кнопки, тумблеры и ползунки отвечают на касание", "Buttons, switches and sliders answer the touch", "Кнопки, перемикачі та повзунки відповідають на дотик", "Tasten, Schalter und Regler antworten auf Berührung", "Przyciski, przełączniki i suwaki odpowiadają na dotyk"))
+                                },
+                                leadingContent = { Icon(Icons.Filled.Vibration, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = noticeSwitches.haptics,
+                                        onCheckedChange = noticeSwitches::haptics
+                                    )
+                                }
+                            )
+                            if (remember { com.lormusic.app.ui.components.hasTilt(context) }) {
+                                SettingsDivider()
+                                ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                    headlineContent = {
+                                        Text(beta190Text("Параллакс", "Parallax", "Паралакс", "Parallaxe", "Paralaksa"))
+                                    },
+                                    supportingContent = {
+                                        Text(beta190Text("Обложки сдвигаются при наклоне телефона", "Covers move when you tilt the phone", "Обкладинки зсуваються при нахилі телефону", "Cover bewegen sich beim Neigen des Telefons", "Okładki przesuwają się przy przechylaniu telefonu"))
+                                    },
+                                    leadingContent = { Icon(Icons.Filled.ScreenRotation, contentDescription = null) },
+                                    trailingContent = {
+                                        Switch(
+                                            checked = noticeSwitches.parallax,
+                                            onCheckedChange = noticeSwitches::parallax
+                                        )
+                                    }
+                                )
+                            }
+                            if (com.lormusic.app.ui.theme.EmojiFont.supported) {
+                                SettingsDivider()
+                                val emojiScope = rememberCoroutineScope()
+                                var emojiBusy by remember { mutableStateOf(false) }
+                                val wrongEmojiMsg = beta190Text("В этом файле нет цветных эмодзи", "This file has no color emoji", "У цьому файлі немає кольорових емодзі", "Diese Datei enthält keine farbigen Emojis", "Ten plik nie zawiera kolorowych emoji")
+                                val emojiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                                    if (uri != null) emojiScope.launch {
+                                        emojiBusy = true
+                                        val done = try { com.lormusic.app.ui.theme.EmojiFont.import(context, uri) } finally { emojiBusy = false }
+                                        if (!done) android.widget.Toast.makeText(context, wrongEmojiMsg, android.widget.Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                                val customEmoji = com.lormusic.app.ui.theme.EmojiFont.file != null
+                                ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                    headlineContent = {
+                                        Text(beta190Text("Шрифт эмодзи", "Emoji font", "Шрифт емодзі", "Emoji-Schrift", "Czcionka emoji") + "  😀🎧❤️🔥")
+                                    },
+                                    supportingContent = {
+                                        Text(
+                                            if (customEmoji) beta190Text("Свой файл · нажми, чтобы заменить", "Your file · tap to replace", "Власний файл · натисни, щоб замінити", "Eigene Datei · zum Ersetzen tippen", "Własny plik · dotknij, aby zmienić")
+                                            else beta190Text("Системный · выбери файл .ttf", "System · choose a .ttf file", "Системний · вибери файл .ttf", "System · .ttf-Datei wählen", "Systemowa · wybierz plik .ttf")
+                                        )
+                                    },
+                                    leadingContent = { Icon(Icons.Filled.EmojiEmotions, contentDescription = null) },
+                                    trailingContent = {
+                                        if (emojiBusy) com.lormusic.app.ui.components.IosSpinner()
+                                        else if (customEmoji) TextButton({ com.lormusic.app.ui.theme.EmojiFont.reset(context) }) {
+                                            Text(beta190Text("Сбросить", "Reset", "Скинути", "Zurücksetzen", "Resetuj"))
+                                        }
+                                    },
+                                    modifier = Modifier.clickable(enabled = !emojiBusy) {
+                                        emojiPicker.launch(arrayOf("font/*", "application/x-font-ttf", "application/octet-stream", "*/*"))
+                                    }
+                                )
+                                SettingsDivider()
+                                ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                    headlineContent = {
+                                        Text(
+                                            when (appLanguage.contentLanguageCode) {
+                                                "kk" -> "Эмодзи дүкені"
+                                                else -> beta190Text("Магазин эмодзи", "Emoji Store", "Магазин емодзі", "Emoji-Store", "Sklep emoji")
+                                            }
+                                        )
+                                    },
+                                    supportingContent = {
+                                        Text(
+                                            when (appLanguage.contentLanguageCode) {
+                                                "kk" -> "Apple, Fluent, Noto, Twemoji және т.б."
+                                                else -> "Apple, Fluent, Noto, OpenMoji, Twemoji"
+                                            }
+                                        )
+                                    },
+                                    leadingContent = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
+                                    trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
+                                    modifier = Modifier.clickable { activeCategory = SettingsCategory.EMOJI_STORE }
+                                )
+                            }
                             SettingsDivider()
 
 
@@ -686,6 +854,44 @@ internal fun ProfileScreen(
                                     Switch(
                                         checked = betaAutoHideNavBar,
                                         onCheckedChange = onToggleBetaAutoHideNavBar
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            val showNewsTab = remember(context) { com.lormusic.app.ui.components.newsTabPreference(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            when (appLanguage.contentLanguageCode) {
+                                                "ru" -> "Вкладка новостей"
+                                                "kk" -> "Жаңалықтар қойындысы"
+                                                "uk" -> "Вкладка новин"
+                                                "de" -> "Neuigkeiten-Tab"
+                                                "pl" -> "Karta aktualności"
+                                                else -> "News tab"
+                                            }
+                                        )
+                                    }
+                                },
+                                supportingContent = {
+                                    Text(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Показывать кнопку новостей в панели навигации"
+                                            "kk" -> "Навигация панелінде жаңалықтар батырмасын көрсету"
+                                            "uk" -> "Показувати кнопку новин на панелі навігації"
+                                            "de" -> "Neuigkeiten-Schaltfläche in der Navigationsleiste anzeigen"
+                                            "pl" -> "Pokaż przycisk aktualności na pasku nawigacji"
+                                            else -> "Show the news button in the navigation bar"
+                                        }
+                                    )
+                                },
+                                leadingContent = { Icon(Icons.Filled.Newspaper, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = showNewsTab.value,
+                                        onCheckedChange = { com.lormusic.app.ui.components.setNewsTabEnabled(context, it) }
                                     )
                                 }
                             )
@@ -898,7 +1104,7 @@ internal fun ProfileScreen(
                             ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                                 headlineContent = { Text("AutoMix") },
-                                supportingContent = { Text(beta190Text("Плавное наложение треков", "Smooth track overlap", "Плавне накладання треків", "Sanftes Überblenden", "Płynne przejścia między utworami")) },
+                                supportingContent = { Text(beta190Text("ИИ-сведение треков на сервере Klopy", "Server-side AI track mixing", "ШІ-зведення треків на сервері Klopy", "Serverbasiertes KI-Mixing", "Miksuj utwory z AI na serwerze Klopy")) },
                                 leadingContent = { Icon(Icons.Filled.GraphicEq, null) },
                                 trailingContent = { Switch(mixEnabled, {
                                     mixEnabled = it
@@ -925,6 +1131,17 @@ internal fun ProfileScreen(
                                 supportingContent = { Text(if (prefs.getEqualizerEnabled()) strings.equalizerStatusEnabled else strings.equalizerStatusDisabled) },
                                 leadingContent = { Icon(Icons.Filled.GraphicEq, contentDescription = null) },
                                 modifier = Modifier.clickable { showEqualizerSheet = true }
+                            )
+                            SettingsDivider()
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = { Text(beta190Text("Звук и эффекты", "Sound and effects", "Звук та ефекти", "Klang und Effekte", "Dźwięk i efekty")) },
+                                supportingContent = {
+                                    val eff = remember(showEffectsSheet) { com.lormusic.app.service.SoundTuning.start(context); com.lormusic.app.service.SoundTuning.effect.effect }
+                                    Text(com.lormusic.app.ui.components.effectName(eff))
+                                },
+                                leadingContent = { Icon(Icons.Outlined.SpatialAudio, contentDescription = null) },
+                                modifier = Modifier.clickable { showEffectsSheet = true }
                             )
                             SettingsDivider()
                             ListItem(
@@ -1069,16 +1286,15 @@ internal fun ProfileScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(
                                             when (appLanguage.contentLanguageCode) {
-                                                "ru" -> "Соединённая панель навигации"
-                                                "kk" -> "Біріктірілген навигация панелі"
-                                                "uk" -> "Об'єднана панель навігації"
-                                                "de" -> "Verbundene Navigationsleiste"
-                                                "pl" -> "Połączony pasek nawigacji"
-                                                else -> "Joined navigation bar"
+                                                "ru" -> "Поиск внутри панели навигации"
+                                                "kk" -> "Навигация панелінің ішіндегі іздеу"
+                                                "uk" -> "Пошук усередині панелі навігації"
+                                                "de" -> "Suche in der Navigationsleiste"
+                                                "pl" -> "Wyszukiwanie w pasku nawigacji"
+                                                else -> "Search inside navigation bar"
                                             },
                                             modifier = Modifier.weight(1f, fill = false)
                                         )
-                                        com.lormusic.app.ui.components.NewBadge()
                                     }
                                 },
                                 supportingContent = {
@@ -1132,6 +1348,37 @@ internal fun ProfileScreen(
                                     trailingContent = {
                                         Switch(checked = betaTesterJokes, onCheckedChange = onToggleBetaTesterJokes)
                                     },
+                                )
+                                SettingsDivider()
+                                ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                    headlineContent = {
+                                        Text(beta190Text(
+                                            "Предпросмотр автоапдейтера",
+                                            "Auto-updater preview",
+                                            "Попередній перегляд автооновлення",
+                                            "Auto-Updater-Vorschau",
+                                            "Podgląd auto-aktualizacji"
+                                        ))
+                                    },
+                                    supportingContent = {
+                                        Text(beta190Text(
+                                            "Тестовый экран «Обновление ПО» с загрузкой",
+                                            "Preview the Software Update screen with download simulation",
+                                            "Тестовий екран «Оновлення ПЗ» із завантаженням",
+                                            "Vorschau des Softwareupdate-Bildschirms mit Download-Simulation",
+                                            "Podgląd ekranu aktualizacji z symulacją pobierania"
+                                        ))
+                                    },
+                                    leadingContent = {
+                                        Icon(Icons.Filled.SystemUpdate, contentDescription = null)
+                                    },
+                                    trailingContent = {
+                                        Icon(Icons.Filled.ChevronRight, contentDescription = null)
+                                    },
+                                    modifier = Modifier
+                                        .onGloballyPositioned { com.lormusic.app.ui.components.SoftwareUpdateOrigin.row = it.boundsInRoot() }
+                                        .clickable { onOpenUpdaterPreview() }
                                 )
                             } else {
                                 val accessStrings = if (strings === com.lormusic.app.model.StringsRandom) {
@@ -1227,16 +1474,27 @@ internal fun ProfileScreen(
                             Modifier.fillMaxWidth().padding(vertical = 32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            AppIconVectorPreview(selectedAppIcon, size = 112.dp, cornerRadius = 27.dp, modifier = Modifier.clickable {
-                                logoTaps++
-                                if (logoTaps % 3 == 0 && logoTaps != 12) {
-                                    com.lormusic.app.ui.components.KlopyFun.meowWithQuip(context)
-                                }
-                                if (logoTaps == 10) awards.award(32)
-                                if (logoTaps == 12) { developerMenu = true; awards.award(39); logoTaps = 0 }
-                            })
+                            AppIconVectorPreview(
+                                selectedAppIcon,
+                                size = 112.dp,
+                                cornerRadius = 27.dp,
+                                modifier = Modifier
+                                    .parallax(8.dp, lean = 12f)
+                                    .meltAnchor(systemMelt)
+                                    .clickable {
+                                        logoTaps++
+                                        if (logoTaps % 3 == 0 && logoTaps != 12) com.lormusic.app.ui.components.KlopyFun.meowWithQuip(context)
+                                        if (logoTaps == 10) awards.award(32)
+                                        if (logoTaps == 12) { developerMenu = true; awards.award(39); logoTaps = 0 }
+                                    }
+                            )
                             Spacer(Modifier.height(14.dp))
-                            Text("Klopy", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Klopy",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.graphicsLayer { alpha = systemMelt.titleAlpha }
+                            )
                             Text(currentAppVersion, color = scheme.onSurfaceVariant, modifier = Modifier.clickable {
                                 aboutClickCount++
                                 if (aboutClickCount == 10 || aboutClickCount == 20) {
@@ -1261,7 +1519,39 @@ internal fun ProfileScreen(
                         }
                         Surface(modifier = cardChrome(), shape = systemShape, color = if (glassCards || enableBlur && !pureMaterialYou) Color.Transparent else card) {
                             Column {
-                                Entry(strings.checkForUpdatesTitle, Icons.Filled.Sync, com.lormusic.app.data.UpdateManager.REPOSITORY) { onCheckForUpdates() }
+                                Entry(strings.checkForUpdatesTitle, Icons.Filled.Sync, action = onCheckForUpdates)
+                                SettingsDivider()
+                                var updateNotifyEnabled by remember { mutableStateOf(com.lormusic.app.data.AppUpdateNotifier.isEnabled(context)) }
+                                val updateLangCode = appLanguage.code.takeIf { it.isNotBlank() && it != "system" } ?: java.util.Locale.getDefault().language
+                                ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                    headlineContent = {
+                                        Text(
+                                            when (updateLangCode) {
+                                                "kk" -> "Жаңарту хабарландырулары"
+                                                else -> beta190Text("Уведомления об обновлениях", "Update notifications", "Сповіщення про оновлення", "Update-Benachrichtigungen", "Powiadomienia o aktualizacjach")
+                                            }
+                                        )
+                                    },
+                                    supportingContent = {
+                                        Text(
+                                            when (updateLangCode) {
+                                                "kk" -> "Жаңа нұсқа шыққанда хабарлау"
+                                                else -> beta190Text("Сообщать о выходе новых версий", "Notify when a new version is released", "Повідомляти про вихід нових версій", "Bei neuen Versionen benachrichtigen", "Powiadamiaj o nowych wersjach")
+                                            }
+                                        )
+                                    },
+                                    leadingContent = { Icon(Icons.Filled.Notifications, contentDescription = null, tint = tint) },
+                                    trailingContent = {
+                                        Switch(
+                                            checked = updateNotifyEnabled,
+                                            onCheckedChange = {
+                                                updateNotifyEnabled = it
+                                                com.lormusic.app.data.AppUpdateNotifier.setEnabled(context, it)
+                                            }
+                                        )
+                                    }
+                                )
                                 SettingsDivider()
                                 Entry("Тетрадь в клеточку", Icons.Filled.Edit, "Рисуй синей пастой") { showNotebook = true }
                                 SettingsDivider()
@@ -1427,6 +1717,62 @@ internal fun ProfileScreen(
                                         )
                                         SettingsDivider()
                                         ListItem(
+                                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                            headlineContent = {
+                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Text(
+                                                        when (appLanguage.contentLanguageCode) {
+                                                            "ru" -> "Ассистент Lorraine"
+                                                            "kk" -> "Lorraine ассистенті"
+                                                            "uk" -> "Асистент Lorraine"
+                                                            "de" -> "Lorraine-Assistent"
+                                                            "pl" -> "Asystent Lorraine"
+                                                            else -> "Lorraine Assistant"
+                                                        },
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                    com.lormusic.app.ui.components.NewBadge()
+                                                }
+                                            },
+                                            supportingContent = {
+                                                Text(
+                                                    when (appLanguage.contentLanguageCode) {
+                                                        "ru" -> "Лимиты, свой API-ключ, память"
+                                                        "kk" -> "Лимиттер, өз API кілті, жад"
+                                                        "uk" -> "Ліміти, свій API-ключ, пам'ять"
+                                                        "de" -> "Limits, eigener API-Schlüssel, Gedächtnis"
+                                                        "pl" -> "Limity, własny klucz API, pamięć"
+                                                        else -> "Limits, custom API key, memory"
+                                                    }
+                                                )
+                                            },
+                                            leadingContent = {
+                                                val baseA = androidx.compose.ui.graphics.lerp(primary, Color(0xFF7B61B8), 0.35f)
+                                                val baseB = androidx.compose.ui.graphics.lerp(secondary, Color(0xFF4A3D73), 0.38f)
+                                                val richA = if (baseA.luminance() > 0.42f) androidx.compose.ui.graphics.lerp(baseA, Color(0xFF171B24), 0.44f) else baseA
+                                                val richB = if (baseB.luminance() > 0.42f) androidx.compose.ui.graphics.lerp(baseB, Color(0xFF171B24), 0.44f) else baseB
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(44.dp)
+                                                        .clip(badgeShape)
+                                                        .background(
+                                                            Brush.linearGradient(listOf(richA, richB))
+                                                        ),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.ic_lorraine),
+                                                        contentDescription = null,
+                                                        tint = Color.White,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
+                                                }
+                                            },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .5f)) },
+                                            modifier = Modifier.clickable { activeCategory = SettingsCategory.LORRAINE }
+                                        )
+                                        SettingsDivider()
+                                        ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                                             headlineContent = { BetaHeadline(strings.settingsCategoryBeta) },
                                             supportingContent = { Text(strings.settingsCategoryBetaDesc) },
@@ -1456,7 +1802,6 @@ internal fun ProfileScreen(
                                                         },
                                                         fontWeight = FontWeight.SemiBold
                                                     )
-                                                    com.lormusic.app.ui.components.NewBadge()
                                                 }
                                             },
                                             supportingContent = {
@@ -1509,7 +1854,13 @@ internal fun ProfileScreen(
                                 backPreview, screenWidthPx, minOf(screenWidthPx * .22f, 86.dp.toPx())
                             )
                             clipRect(right = (reveal - 20.dp.toPx()).coerceIn(0f, size.width)) { this@drawWithContent.drawContent() }
-                        }) { SettingsCategories() }
+                        }) {
+                            if (activeCategory == SettingsCategory.EMOJI_STORE) {
+                                AppearanceContent(includeIconSelector = !onboardingMode)
+                            } else {
+                                SettingsCategories()
+                            }
+                        }
                     }
                     AnimatedContent(
                         modifier = Modifier.then(if (activeCategory != null) previewOffset else Modifier).background(
@@ -1539,10 +1890,12 @@ internal fun ProfileScreen(
                                 when (category) {
                                     SettingsCategory.LIQUID_GLASS -> LiquidGlassContent()
                                     SettingsCategory.APPEARANCE -> AppearanceContent(includeIconSelector = !onboardingMode)
+                                    SettingsCategory.EMOJI_STORE -> com.lormusic.app.ui.components.EmojiStoreContent(appLanguage.contentLanguageCode)
                                     SettingsCategory.MATERIAL_YOU -> MaterialYouContent()
                                     SettingsCategory.NAVIGATION -> NavigationContent()
                                     SettingsCategory.PLAYBACK -> PlaybackContent()
                                     SettingsCategory.ACHIEVEMENTS -> com.lormusic.app.AchievementSettings(awards, appLanguage.contentLanguageCode)
+                                    SettingsCategory.LORRAINE -> com.lormusic.app.ui.components.LorraineSettingsContent(appLanguage)
                                     SettingsCategory.BETA -> BetaContent()
                                     SettingsCategory.LANGUAGE -> {
                                         Surface(
@@ -1632,15 +1985,30 @@ internal fun ProfileScreen(
                 .then(if (activeCategory != null) previewOffset else Modifier)
                 .fillMaxWidth()
                 .clipToBounds()
-                .onSizeChanged { size -> profileHeaderHeight = with(headerDensity) { size.height.toDp() } }
+                .onSizeChanged { size ->
+                    profileHeaderHeight = with(headerDensity) { size.height.toDp() }
+                    headerBottom.floatValue = size.height.toFloat()
+                }
         ) {
             val title = if (activeCategory != null) when (activeCategory) {
                 SettingsCategory.LIQUID_GLASS -> "Liquid Glass"
                 SettingsCategory.APPEARANCE -> strings.settingsCategoryAppearance
+                SettingsCategory.EMOJI_STORE -> when (appLanguage.contentLanguageCode) {
+                    "kk" -> "Эмодзи дүкені"
+                    else -> beta190Text("Магазин эмодзи", "Emoji Store", "Магазин емодзі", "Emoji-Store", "Sklep emoji")
+                }
                 SettingsCategory.MATERIAL_YOU -> strings.betaText("materialDesign")
                 SettingsCategory.NAVIGATION -> strings.settingsCategoryNavigation
                 SettingsCategory.PLAYBACK -> strings.settingsCategoryPlayback
                 SettingsCategory.ACHIEVEMENTS -> beta190Text("Достижения", "Achievements", "Досягнення", "Erfolge", "Osiągnięcia")
+                SettingsCategory.LORRAINE -> when (appLanguage.contentLanguageCode) {
+                    "ru" -> "Ассистент Lorraine"
+                    "kk" -> "Lorraine ассистенті"
+                    "uk" -> "Асистент Lorraine"
+                    "de" -> "Lorraine-Assistent"
+                    "pl" -> "Asystent Lorraine"
+                    else -> "Lorraine Assistant"
+                }
                 SettingsCategory.BETA -> strings.settingsCategoryBeta
                 SettingsCategory.LANGUAGE -> when (appLanguage.contentLanguageCode) {
                     "ru" -> "Язык"
@@ -1655,11 +2023,13 @@ internal fun ProfileScreen(
             } else strings.navSettings
             val categoryIcon = when (activeCategory) {
                 SettingsCategory.APPEARANCE -> Icons.Filled.Palette
+                SettingsCategory.EMOJI_STORE -> Icons.Filled.EmojiEmotions
                 SettingsCategory.LIQUID_GLASS -> Icons.Filled.Layers
                 SettingsCategory.MATERIAL_YOU -> Icons.Filled.ColorLens
                 SettingsCategory.NAVIGATION -> Icons.Filled.Navigation
                 SettingsCategory.PLAYBACK -> Icons.Filled.MusicNote
                 SettingsCategory.ACHIEVEMENTS -> Icons.Filled.EmojiEvents
+                SettingsCategory.LORRAINE -> Icons.Filled.AutoAwesome
                 SettingsCategory.BETA -> Icons.Filled.Science
                 SettingsCategory.LANGUAGE -> Icons.Filled.Language
                 SettingsCategory.SYSTEM -> Icons.Filled.Sync
@@ -1669,7 +2039,7 @@ internal fun ProfileScreen(
             if (expressiveHeader && activeCategory == null) {
                 com.lormusic.app.ui.components.ExpressiveScreenHeader(
                     title = title,
-                    onBack = { if (activeCategory != null) activeCategory = null else onBackToLibrary() },
+                    onBack = { if (activeCategory != null) handleCategoryBack() else onBackToLibrary() },
                     onAction = { showBackupDialog = true }
                 )
             } else {
@@ -1677,13 +2047,40 @@ internal fun ProfileScreen(
                 CompositionLocalProvider(io.github.ntvien.liquidglass.LocalGlassBackdrops provides headerBackdrop) {
                 com.lormusic.app.ui.components.LegacyScreenHeader(
                     title = title,
-                    onBack = { if (activeCategory != null) activeCategory = null else onBackToLibrary() },
+                    onBack = { if (activeCategory != null) handleCategoryBack() else onBackToLibrary() },
                     onAction = { showBackupDialog = true },
                     hazeState = if (plainHeader) systemHaze else hazeState, enableBlur = enableBlur,
                     useLiquidGlass = useLiquidGlass, plainHeader = plainHeader, actionIcon = categoryIcon,
                     buttonTint = if (plainHeader) glow else null
                 )
                 }
+            }
+        }
+        if (activeCategory == SettingsCategory.SYSTEM) {
+            if (enableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(profileHeaderHeight + 16.dp)
+                        .graphicsLayer { alpha = (scrollState.value / 140f).coerceIn(0f, 1f) }
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.background.copy(alpha = 0.78f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+            }
+            com.lormusic.app.ui.components.MeltingIcon(
+                state = systemMelt,
+                size = 112.dp,
+                corner = 27.dp,
+                color = glow
+            ) {
+                AppIconVectorPreview(selectedAppIcon, size = 112.dp, cornerRadius = 27.dp)
             }
         }
     }
@@ -2002,6 +2399,11 @@ internal fun ProfileScreen(
     if (showEqualizerSheet) {
         com.lormusic.app.ui.components.EqualizerSheet(
             onDismiss = { showEqualizerSheet = false }
+        )
+    }
+    if (showEffectsSheet) {
+        com.lormusic.app.ui.components.EffectsSheet(
+            onDismiss = { showEffectsSheet = false }
         )
     }
 }

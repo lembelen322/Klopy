@@ -16,7 +16,8 @@ import java.net.URL
 data class AppUpdateInfo(
     val versionName: String,
     val changelog: String,
-    val downloadUrl: String
+    val downloadUrl: String,
+    val size: Long = 0L
 )
 
 sealed interface UpdateState {
@@ -80,10 +81,19 @@ class UpdateManager(private val context: Context) {
             if (!isNewerVersion(bestVersion, current)) return@withContext UpdateState.UpToDate
 
             val changelog = release.optString("body", "").trim().ifBlank { "Klopy $bestVersion" }
-            UpdateState.Available(AppUpdateInfo(versionName = bestVersion, changelog = changelog, downloadUrl = bestApk))
+            UpdateState.Available(AppUpdateInfo(versionName = bestVersion, changelog = changelog, downloadUrl = bestApk, size = assetSize(release, bestApk)))
         } catch (e: Exception) {
             UpdateState.Error(e.localizedMessage ?: "Ошибка проверки обновлений")
         }
+    }
+
+    private fun assetSize(release: JSONObject, url: String): Long {
+        val assets = release.optJSONArray("assets") ?: return 0L
+        for (i in 0 until assets.length()) {
+            val asset = assets.getJSONObject(i)
+            if (asset.optString("browser_download_url") == url) return asset.optLong("size", 0L)
+        }
+        return 0L
     }
 
     private fun findApkUrl(release: JSONObject): String {

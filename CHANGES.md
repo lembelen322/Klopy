@@ -1,5 +1,11 @@
 # Klopy changelog
 
+## 1.0.0 (release)
+- Base: LorMusic 1.9.3. Lorraine is restored as upstream ships it; removing it again would have meant cutting into many new files.
+- Updater, News and release notes follow lembelen322/klopy.
+- New: cheese, exploding New Year tree, epilepsy (shimmer) mode, smooth titles, window-like opening of YouTube Music and SoundCloud.
+- Shimmer mode: 2 pulses per second, no red, warning before enabling, not saved.
+
 ## 1.0.0 BETA-4 (Android only)
 
 ### Base

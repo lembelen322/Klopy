@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 import java.io.FileInputStream
 
@@ -14,8 +15,13 @@ android {
         applicationId = "com.klopy.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.0 BETA-4"
+        val lorraineEndpoint = providers.gradleProperty("lorraineEndpoint").orNull.orEmpty()
+        require(lorraineEndpoint.isEmpty() || URI(lorraineEndpoint).let {
+            it.scheme == "https" && it.host != null && it.userInfo == null && it.query == null && it.fragment == null
+        }) { "lorraineEndpoint must be an HTTPS URL without credentials or query parameters" }
+        buildConfigField("String", "LORRAINE_ENDPOINT", "\"$lorraineEndpoint\"")
+        versionCode = 5
+        versionName = "1.0.0"
     }
 
     val keystorePropsFile = rootProject.file("keystore.properties")

@@ -55,6 +55,7 @@ jobs:
           SAFE=$(echo "$RAW" | tr ' ' '-')
           cp app/build/outputs/apk/release/app-release.apk "Klopy-${SAFE}.apk"
           echo "APK_NAME=Klopy-${SAFE}.apk" >> "$GITHUB_ENV"
+          case "$RAW" in *BETA*|*beta*) echo "PRERELEASE=true" >> "$GITHUB_ENV" ;; *) echo "PRERELEASE=false" >> "$GITHUB_ENV" ;; esac
           if [ -f "app/src/main/assets/release-${RAW}.md" ]; then
             cp "app/src/main/assets/release-${RAW}.md" notes.md
           else
@@ -84,6 +85,6 @@ jobs:
         with:
           tag_name: ${{ steps.tag.outputs.name }}
           name: Klopy ${{ steps.tag.outputs.name }}
-          prerelease: true
+          prerelease: ${{ env.PRERELEASE }}
           body_path: notes.md
           files: ${{ env.APK_NAME }}
