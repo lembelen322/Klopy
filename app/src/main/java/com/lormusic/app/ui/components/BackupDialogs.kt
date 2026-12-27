@@ -142,6 +142,54 @@ fun BackupDialogs(onExport: () -> String, onImport: (String) -> Boolean, onDismi
                             contentColor = MaterialTheme.colorScheme.onSurface
                         )
                     ) { Text(strings.betaText("restoreText")) }
+                    if (com.lormusic.app.data.LorAccountManager.isLoggedIn) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                        )
+                        FilledTonalButton(
+                            onClick = {
+                                scope.launch {
+                                    busy = true
+                                    val ok = com.lormusic.app.data.LorCloudSync.pushSettingsBackup(context)
+                                    message = if (ok) "Настройки сохранены в облако LorMusic" else "Не удалось сохранить в облако"
+                                    busy = false
+                                }
+                            },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth().height(46.dp),
+                            shape = RoundedCornerShape(23.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        ) {
+                            Icon(Icons.Filled.CloudUpload, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Сохранить в облако")
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                scope.launch {
+                                    busy = true
+                                    val ok = com.lormusic.app.data.LorCloudSync.pullSettingsBackup(context)
+                                    message = if (ok) "Настройки восстановлены из облака" else "Резервная копия в облаке не найдена"
+                                    busy = false
+                                }
+                            },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth().height(46.dp),
+                            shape = RoundedCornerShape(23.dp),
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            Icon(Icons.Filled.CloudDownload, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Восстановить из облака")
+                        }
+                    }
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 message?.let { Text(it) }

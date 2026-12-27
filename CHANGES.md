@@ -1,5 +1,10 @@
 # Klopy changelog
 
+## 1.1.0 BETA-1
+- Base: LorMusic 1.10.0 BETA-7 (includes upstream accounts and cloud sync; they need LORRAINE_ENDPOINT, empty by default). News notifications still query lormusic.duckdns.org.
+- Catalog opening for YouTube Music / SoundCloud reworked; predictive back plays it in reverse and is on by default.
+- Player: iOS progress bar with remaining time, iOS volume bar, stronger cover shrink on pause (with "iOS buttons" enabled).
+
 ## 1.0.0 (release)
 - Base: LorMusic 1.9.3. Lorraine is restored as upstream ships it; removing it again would have meant cutting into many new files.
 - Updater, News and release notes follow lembelen322/klopy.

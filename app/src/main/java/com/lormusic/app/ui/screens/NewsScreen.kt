@@ -315,7 +315,8 @@ fun NewsScreen(
     enableBlur: Boolean,
     useLiquidGlass: Boolean,
     onBackToLibrary: () -> Unit,
-    onOpenNavigationSettings: () -> Unit
+    onOpenNavigationSettings: () -> Unit,
+    onOpenUserProfile: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -409,6 +410,7 @@ fun NewsScreen(
                 ) {
                     items(entries, key = { it.id }) { entry ->
                         NewsCard(
+                            onOpenUserProfile = onOpenUserProfile,
                             entry = entry,
                             lang = lang,
                             onCopy = { txt ->
@@ -563,6 +565,7 @@ fun NewsScreen(
 
 @Composable
 private fun NewsCard(
+    onOpenUserProfile: (String) -> Unit = {},
     entry: NewsEntry,
     lang: String,
     onCopy: (String) -> Unit,
@@ -991,6 +994,205 @@ private fun NewsCard(
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            // Comments section
+            var commentsExpanded by remember(entry.id) { mutableStateOf(false) }
+            var comments by remember(entry.id) { mutableStateOf<List<com.lormusic.app.data.NewsComment>>(emptyList()) }
+            var loadingComments by remember(entry.id) { mutableStateOf(false) }
+            var commentInput by remember(entry.id) { mutableStateOf("") }
+            var postingComment by remember(entry.id) { mutableStateOf(false) }
+
+            LaunchedEffect(entry.id) {
+                comments = com.lormusic.app.data.LorAccountManager.fetchNewsComments(entry.id)
+            }
+
+            HorizontalDivider(
+                color = colors.outlineVariant.copy(alpha = 0.25f),
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable {
+                        commentsExpanded = !commentsExpanded
+                        if (commentsExpanded) {
+                            scope.launch {
+                                loadingComments = true
+                                comments = com.lormusic.app.data.LorAccountManager.fetchNewsComments(entry.id)
+                                loadingComments = false
+                            }
+                        }
+                    }
+                    .padding(vertical = 6.dp, horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ChatBubbleOutline,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = if (comments.isEmpty()) "Комментарии" else "Комментарии (${comments.size})",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant
+                )
+                Spacer(Modifier.weight(1f))
+                Icon(
+                    imageVector = if (commentsExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            if (commentsExpanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (loadingComments && comments.isEmpty()) {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        }
+                    } else if (comments.isEmpty()) {
+                        Text(
+                            text = "Пока нет комментариев. Будьте первым!",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    } else {
+                        val myUserId = com.lormusic.app.data.LorAccountManager.currentUser?.id
+                        comments.forEach { c ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .clickable { onOpenUserProfile(c.userId) }
+                                ) {
+                                    if (c.avatarUrl.isNotBlank()) {
+                                        RemoteUrlImage(
+                                            url = c.avatarUrl,
+                                            contentDescription = c.nickname,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize().clip(CircleShape)
+                                        )
+                                    } else {
+                                        IdenticonAvatar(identiconId = c.identiconId, size = 32.dp)
+                                    }
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                        modifier = Modifier.clickable { onOpenUserProfile(c.userId) }
+                                    ) {
+                                        com.lormusic.app.ui.components.ColoredNicknameText(
+                                            name = c.nickname.ifBlank { c.username.ifBlank { "LorMusic" } },
+                                            colorStart = c.nickColorStart,
+                                            colorEnd = c.nickColorEnd,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        com.lormusic.app.ui.components.LorUserBadgesRow(
+                                            badges = c.badges,
+                                            compact = true,
+                                            centered = false
+                                        )
+                                        if (c.username.isNotBlank()) {
+                                            Text(
+                                                text = "@${c.username}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colors.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = c.text,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurface.copy(alpha = 0.9f)
+                                    )
+                                }
+                                if (myUserId != null && myUserId == c.userId) {
+                                    IconButton(
+                                        onClick = {
+                                            scope.launch {
+                                                if (com.lormusic.app.data.LorAccountManager.deleteNewsComment(c.id)) {
+                                                    comments = comments.filterNot { it.id == c.id }
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.DeleteOutline,
+                                            contentDescription = null,
+                                            tint = colors.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (com.lormusic.app.data.LorAccountManager.isLoggedIn) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = commentInput,
+                                onValueChange = { commentInput = it.take(500) },
+                                placeholder = { Text("Написать комментарий...", style = MaterialTheme.typography.bodySmall) },
+                                singleLine = true,
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.weight(1f)
+                            )
+                            FilledIconButton(
+                                enabled = !postingComment && commentInput.trim().isNotEmpty(),
+                                onClick = {
+                                    val txt = commentInput.trim()
+                                    if (txt.isEmpty()) return@FilledIconButton
+                                    postingComment = true
+                                    scope.launch {
+                                        val res = com.lormusic.app.data.LorAccountManager.postNewsComment(entry.id, txt)
+                                        postingComment = false
+                                        res.onSuccess { added ->
+                                            comments = comments + added
+                                            commentInput = ""
+                                        }.onFailure {
+                                            val refreshed = com.lormusic.app.data.LorAccountManager.fetchNewsComments(entry.id)
+                                            if (refreshed.isNotEmpty()) {
+                                                comments = refreshed
+                                                commentInput = ""
+                                            }
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.size(42.dp)
+                            ) {
+                                if (postingComment) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.onPrimary)
+                                } else {
+                                    Icon(Icons.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = "Войдите в аккаунт LorMusic, чтобы оставлять комментарии",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
                     }
                 }
             }

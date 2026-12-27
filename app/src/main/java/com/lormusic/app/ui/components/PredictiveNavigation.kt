@@ -51,7 +51,7 @@ internal fun PreviewBackHandler(enabled: Boolean = true, previewOverride: ((Floa
 private var preference: MutableState<Boolean>? = null
 
 internal fun predictiveBackPreference(context: android.content.Context): MutableState<Boolean> =
-    preference ?: mutableStateOf(backPreferences(context).getBoolean("enabled", false)).also { preference = it }
+    preference ?: mutableStateOf(backPreferences(context).getBoolean("enabled", true)).also { preference = it }
 
 internal fun backPreferences(context: android.content.Context) =
     context.getSharedPreferences("predictive_navigation", android.content.Context.MODE_PRIVATE)

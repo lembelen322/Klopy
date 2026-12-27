@@ -50,8 +50,10 @@ enum class OnboardingStep {
     WELCOME,
     NOTIFICATIONS,
     STORAGE,
+    AUTH,
     SETUP_CHOICE,
-    QUICK_SETTINGS
+    QUICK_SETTINGS,
+    ENJOY
 }
 
 @Composable
@@ -114,12 +116,14 @@ fun OnboardingScreen(
         hasStoragePermission = granted
     }
 
-    BackHandler(enabled = currentStep != OnboardingStep.WELCOME) {
+    BackHandler(enabled = currentStep != OnboardingStep.WELCOME && currentStep != OnboardingStep.AUTH) {
         currentStep = when (currentStep) {
             OnboardingStep.NOTIFICATIONS -> OnboardingStep.WELCOME
             OnboardingStep.STORAGE -> OnboardingStep.NOTIFICATIONS
-            OnboardingStep.SETUP_CHOICE -> OnboardingStep.STORAGE
+            OnboardingStep.AUTH -> OnboardingStep.STORAGE
+            OnboardingStep.SETUP_CHOICE -> OnboardingStep.AUTH
             OnboardingStep.QUICK_SETTINGS -> OnboardingStep.SETUP_CHOICE
+            OnboardingStep.ENJOY -> OnboardingStep.SETUP_CHOICE
             OnboardingStep.WELCOME -> OnboardingStep.WELCOME
         }
     }
@@ -172,18 +176,36 @@ fun OnboardingScreen(
                         StorageStepContent(
                             isGranted = hasStoragePermission,
                             onRequest = { storageLauncher.launch(requiredStoragePermission) },
-                            onNext = { currentStep = OnboardingStep.SETUP_CHOICE }
+                            onNext = {
+                                currentStep = if (com.lormusic.app.data.LorAccountManager.isLoggedIn && !com.lormusic.app.data.LorAccountManager.pendingProfileSetup) {
+                                    OnboardingStep.SETUP_CHOICE
+                                } else {
+                                    OnboardingStep.AUTH
+                                }
+                            }
+                        )
+                    }
+                    OnboardingStep.AUTH -> {
+                        LorAuthFlowScreen(
+                            initialStep = if (com.lormusic.app.data.LorAccountManager.isLoggedIn && com.lormusic.app.data.LorAccountManager.pendingProfileSetup) {
+                                LorAuthStep.CREATE_PROFILE
+                            } else {
+                                LorAuthStep.RECOMMEND
+                            },
+                            allowSkip = true,
+                            onAuthenticated = { currentStep = OnboardingStep.SETUP_CHOICE },
+                            onSkip = { currentStep = OnboardingStep.SETUP_CHOICE }
                         )
                     }
                     OnboardingStep.SETUP_CHOICE -> {
                         SetupChoiceStepContent(
                             onConfigure = { currentStep = OnboardingStep.QUICK_SETTINGS },
-                            onSkip = { isFinishing.value = true }
+                            onSkip = { currentStep = OnboardingStep.ENJOY }
                         )
                     }
                     OnboardingStep.QUICK_SETTINGS -> {
                         if (fullSettingsContent != null) {
-                            fullSettingsContent { isFinishing.value = true }
+                            fullSettingsContent { currentStep = OnboardingStep.ENJOY }
                         } else {
                             QuickSettingsStepContent(
                                 themeMode = themeMode,
@@ -205,9 +227,15 @@ fun OnboardingScreen(
                                 onToggleDynamicPlayerColors = onToggleDynamicPlayerColors,
                                 onToggleBetaDynamicPlaybackContext = onToggleBetaDynamicPlaybackContext,
                                 onOpenEqualizer = onOpenEqualizer,
-                                onFinish = { isFinishing.value = true }
+                                onFinish = { currentStep = OnboardingStep.ENJOY }
                             )
                         }
+                    }
+                    OnboardingStep.ENJOY -> {
+                        OnboardingEnjoyStep(
+                            isSignedIn = com.lormusic.app.data.LorAccountManager.isLoggedIn,
+                            onStartListening = { isFinishing.value = true }
+                        )
                     }
                 }
             }

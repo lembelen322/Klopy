@@ -20,8 +20,8 @@ android {
             it.scheme == "https" && it.host != null && it.userInfo == null && it.query == null && it.fragment == null
         }) { "lorraineEndpoint must be an HTTPS URL without credentials or query parameters" }
         buildConfigField("String", "LORRAINE_ENDPOINT", "\"$lorraineEndpoint\"")
-        versionCode = 5
-        versionName = "1.0.0"
+        versionCode = 6
+        versionName = "1.1.0 BETA-1"
     }
 
     val keystorePropsFile = rootProject.file("keystore.properties")
@@ -98,6 +98,8 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
     implementation("androidx.media3:media3-session:1.4.1")
     implementation("androidx.media3:media3-common:1.4.1")
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

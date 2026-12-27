@@ -629,16 +629,27 @@ fun LibraryScreen(
                 fun ServiceButtons() {
                     val shape = RoundedCornerShape(22.dp)
                     Row(
-                        Modifier.height(36.dp).then(bubbleModifier(shape)).clip(shape),
-                        verticalAlignment = Alignment.CenterVertically
+                        Modifier
+                            .height(36.dp)
+                            .then(bubbleModifier(shape))
+                            .clip(shape)
+                            .clickable(onClick = onOpenYtMusic)
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Box(Modifier.size(44.dp, 36.dp).clickable(onClick = onOpenYtMusic), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.PlayCircle, "YouTube Music", Modifier.size(23.dp))
-                        }
-                        VerticalDivider(Modifier.height(18.dp))
-                        Box(Modifier.size(44.dp, 36.dp).clickable(onClick = onOpenSoundCloud), contentAlignment = Alignment.Center) {
-                            Icon(androidx.compose.ui.res.painterResource(com.lormusic.app.R.drawable.ic_soundcloud), "SoundCloud", Modifier.size(24.dp))
-                        }
+                        Icon(
+                            androidx.compose.ui.res.painterResource(com.lormusic.app.R.drawable.ic_notification_lormusic),
+                            "LorMusic",
+                            Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "LorMusic",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
 
