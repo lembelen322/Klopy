@@ -1,5 +1,6 @@
 package com.lormusic.app.ui.components
 
+import com.lormusic.app.ui.ios.Switch
 import com.lormusic.app.ui.icons.Icon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -24,7 +25,6 @@ import com.lormusic.app.beta190Text
 import com.lormusic.app.haptic
 import com.lormusic.app.service.Effect
 import com.lormusic.app.service.SoundTuning
-import com.lormusic.app.ui.components.PhysicsSwitch as Switch
 
 @Composable
 internal fun effectName(effect: Effect) = when (effect) {

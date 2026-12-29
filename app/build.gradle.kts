@@ -20,8 +20,16 @@ android {
             it.scheme == "https" && it.host != null && it.userInfo == null && it.query == null && it.fragment == null
         }) { "lorraineEndpoint must be an HTTPS URL without credentials or query parameters" }
         buildConfigField("String", "LORRAINE_ENDPOINT", "\"$lorraineEndpoint\"")
-        versionCode = 6
-        versionName = "1.1.0 BETA-1"
+        // fork key for the official llib library; never commit it
+        val llibProps = Properties().apply {
+            val file = rootProject.file("keystore.properties")
+            if (file.exists()) FileInputStream(file).use { load(it) }
+        }
+        val llibForkKey = (llibProps.getProperty("LLIB_FORK_KEY") ?: System.getenv("LLIB_FORK_KEY") ?: "")
+            .filter { it.isLetterOrDigit() || it == '_' || it == '-' }
+        buildConfigField("String", "LLIB_FORK_KEY", "\"$llibForkKey\"")
+        versionCode = 7
+        versionName = "1.1.0"
     }
 
     val keystorePropsFile = rootProject.file("keystore.properties")
@@ -75,6 +83,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(files("libs/llib-1.0.0.aar"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     implementation("androidx.core:core-ktx:1.19.0")

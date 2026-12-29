@@ -1,6 +1,9 @@
 package com.lormusic.app.ui.screens
 
+import com.lormusic.app.ui.ios.CircularProgressIndicator
 import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.model.lText
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -226,12 +229,13 @@ fun LorAuthFlowScreen(
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
-    // React to OAuth deep-link completion
+    // React only to NEW OAuth / login completions (do not auto-close when adding a 2nd/3rd account!)
+    val initialAuthNonce = remember { LorAccountManager.authEventNonce }
     val authNonce = LorAccountManager.authEventNonce
     val loggedIn = LorAccountManager.isLoggedIn
     val needsProfile = LorAccountManager.pendingProfileSetup
     LaunchedEffect(authNonce, loggedIn, needsProfile) {
-        if (loggedIn) {
+        if (authNonce != initialAuthNonce && loggedIn) {
             if (needsProfile && step != LorAuthStep.CREATE_PROFILE) {
                 step = LorAuthStep.CREATE_PROFILE
             } else if (!needsProfile && step != LorAuthStep.CREATE_PROFILE) {
@@ -527,7 +531,7 @@ private fun AuthBackLink(onClick: () -> Unit) {
     TextButton(onClick = onClick) {
         Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text("Назад", color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp)
+        Text(com.lormusic.app.model.betaText("Назад", "Back", "Назад", "Zurück", "Wstecz"), color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp)
     }
 }
 
@@ -551,7 +555,7 @@ private fun AuthRecommendView(
             AppIconVectorPreview(AppIconOption.REGULAR, size = 96.dp, cornerRadius = 24.dp)
             Spacer(Modifier.height(22.dp))
             Text(
-                "Для больших возможностей",
+                lText("Для больших возможностей", "Unlock more features", "Для більших можливостей", "Für mehr Möglichkeiten", "Więcej możliwości"),
                 color = Color.White,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
@@ -559,7 +563,7 @@ private fun AuthRecommendView(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "Войдите или создайте аккаунт, чтобы получить полный доступ к функциям LorMusic",
+                lText("Войдите или создайте аккаунт, чтобы получить полный доступ к функциям LorMusic", "Sign in or create an account to get full access to LorMusic features", "Увійдіть або створіть акаунт, щоб отримати повний доступ до функцій LorMusic", "Melde dich an oder erstelle ein Konto für vollen Zugriff auf LorMusic", "Zaloguj się lub utwórz konto, aby uzyskać pełny dostęp do LorMusic"),
                 color = Color.White.copy(alpha = 0.65f),
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
@@ -574,10 +578,10 @@ private fun AuthRecommendView(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    FeatureRow(Icons.Filled.Sync, "Синхронизация медиатеки", "Плейлисты и любимые треки на всех устройствах")
-                    FeatureRow(Icons.Filled.Star, "Персональные рекомендации", "Подборки под ваш вкус")
-                    FeatureRow(Icons.Filled.AutoAwesome, "Нейросеть Lorraine", "Умный ИИ-помощник и персональные плейлисты")
-                    FeatureRow(Icons.Filled.CloudUpload, "Облачное резервное копирование", "Ваша музыка не потеряется")
+                    FeatureRow(Icons.Filled.Sync, lText("Синхронизация медиатеки", "Library sync", "Синхронізація медіатеки", "Mediathek-Sync", "Synchronizacja biblioteki"), lText("Плейлисты и любимые треки на всех устройствах", "Playlists and favorite tracks on all your devices", "Плейлисти та улюблені треки на всіх пристроях", "Playlists und Lieblingstitel auf allen Geräten", "Playlisty i ulubione utwory na wszystkich urządzeniach"))
+                    FeatureRow(Icons.Filled.Star, lText("Персональные рекомендации", "Personal recommendations", "Персональні рекомендації", "Persönliche Empfehlungen", "Osobiste rekomendacje"), lText("Подборки под ваш вкус", "Mixes tailored to your taste", "Добірки під ваш смак", "Mixe nach deinem Geschmack", "Składanki dopasowane do Ciebie"))
+                    FeatureRow(Icons.Filled.AutoAwesome, lText("Нейросеть Lorraine", "Lorraine AI", "Нейромережа Lorraine", "Lorraine KI", "Sztuczna inteligencja Lorraine"), lText("Умный ИИ-помощник и персональные плейлисты", "Smart AI assistant and custom playlists", "Розумний ШІ-помічник і персональні плейлисти", "Smarter KI-Assistent und eigene Playlists", "Inteligentny asystent AI i własne playlisty"))
+                    FeatureRow(Icons.Filled.CloudUpload, lText("Облачное резервное копирование", "Cloud backup", "Хмарне резервне копіювання", "Cloud-Backup", "Kopia w chmurze"), lText("Ваша музыка не потеряется", "Your music stays safe", "Ваша музика не загубиться", "Deine Musik geht nicht verloren", "Twoja muzyka nie zginie"))
                 }
             }
         }
@@ -586,11 +590,11 @@ private fun AuthRecommendView(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            AuthWhitePillButton("Войти", onClick = onLogin)
-            AuthOutlinedButton("Создать аккаунт", onClick = onCreateAccount)
+            AuthWhitePillButton(lText("Войти", "Sign in", "Увійти", "Anmelden", "Zaloguj się"), onClick = onLogin)
+            AuthOutlinedButton(lText("Создать аккаунт", "Create account", "Створити акаунт", "Konto erstellen", "Utwórz konto"), onClick = onCreateAccount)
             if (allowSkip) {
                 TextButton(onClick = onSkip) {
-                    Text("Продолжить без аккаунта", color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text(com.lormusic.app.model.betaText("Продолжить без аккаунта", "Continue without account", "Продовжити без акаунта", "Ohne Konto fortfahren", "Kontynuuj bez konta"), color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -638,16 +642,16 @@ private fun AuthLoginView(
         Spacer(Modifier.height(14.dp))
         AppIconVectorPreview(AppIconOption.REGULAR, size = 88.dp, cornerRadius = 22.dp)
         Spacer(Modifier.height(20.dp))
-        Text("Вход в аккаунт", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text(com.lormusic.app.model.betaText("Вход в аккаунт", "Sign in", "Вхід в акаунт", "Anmelden", "Zaloguj się"), color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
-        Text("Войдите, чтобы продолжить в LorMusic", color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp)
+        Text(com.lormusic.app.model.betaText("Войдите, чтобы продолжить в LorMusic", "Sign in to continue in LorMusic", "Увійдіть, щоб продовжити в LorMusic", "Melde dich an, um in LorMusic fortzufahren", "Zaloguj się, aby kontynuować w LorMusic"), color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp)
         Spacer(Modifier.height(24.dp))
 
         OutlinedTextField(
             value = login,
             onValueChange = { login = it },
             singleLine = true,
-            placeholder = { Text("Имя пользователя или email") },
+            placeholder = { Text(com.lormusic.app.model.betaText("Имя пользователя или email", "Username or email", "Ім'я користувача або email", "Benutzername oder E-Mail", "Nazwa użytkownika lub e-mail")) },
             leadingIcon = { Icon(Icons.Filled.Person, null) },
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth()
@@ -657,7 +661,7 @@ private fun AuthLoginView(
             value = password,
             onValueChange = { password = it },
             singleLine = true,
-            placeholder = { Text("Пароль") },
+            placeholder = { Text(com.lormusic.app.model.betaText("Пароль", "Password", "Пароль", "Passwort", "Hasło")) },
             leadingIcon = { Icon(Icons.Filled.Lock, null) },
             trailingIcon = {
                 IconButton(onClick = { showPass = !showPass }) {
@@ -670,30 +674,30 @@ private fun AuthLoginView(
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onForgotPassword) {
-                Text("Забыли пароль?", color = Color(0xFF60A5FA), fontSize = 13.sp)
+                Text(com.lormusic.app.model.betaText("Забыли пароль?", "Forgot password?", "Забули пароль?", "Passwort vergessen?", "Nie pamiętasz hasła?"), color = Color(0xFF60A5FA), fontSize = 13.sp)
             }
         }
         if (!error.isNullOrBlank()) {
             Text(error, color = Color(0xFFF87171), fontSize = 13.sp, modifier = Modifier.padding(bottom = 10.dp))
         }
-        AuthWhitePillButton("Войти", enabled = login.isNotBlank() && password.isNotBlank(), busy = busy) {
+        AuthWhitePillButton(lText("Войти", "Sign in", "Увійти", "Anmelden", "Zaloguj się"), enabled = login.isNotBlank() && password.isNotBlank(), busy = busy) {
             onSubmit(login, password)
         }
         Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(modifier = Modifier.weight(1f), color = Color.White.copy(alpha = 0.12f))
-            Text("  или через  ", color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp)
+            Text(lText("  или через  ", "  or via  ", "  або через  ", "  oder über  ", "  lub przez  "), color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp)
             HorizontalDivider(modifier = Modifier.weight(1f), color = Color.White.copy(alpha = 0.12f))
         }
         Spacer(Modifier.height(16.dp))
-        AuthOutlinedButton("Войти через Google", leading = { GoogleGIcon() }, onClick = onGoogle)
+        AuthOutlinedButton(lText("Войти через Google", "Sign in with Google", "Увійти через Google", "Mit Google anmelden", "Zaloguj przez Google"), leading = { GoogleGIcon() }, onClick = onGoogle)
         Spacer(Modifier.height(10.dp))
-        AuthOutlinedButton("Войти через GitHub", leading = {
+        AuthOutlinedButton(lText("Войти через GitHub", "Sign in with GitHub", "Увійти через GitHub", "Mit GitHub anmelden", "Zaloguj przez GitHub"), leading = {
             Icon(painterResource(R.drawable.ic_github_mark), null, tint = Color.White, modifier = Modifier.size(20.dp))
         }, onClick = onGitHub)
         Spacer(Modifier.height(10.dp))
         var showQrLoginDialog by remember { mutableStateOf(false) }
-        AuthOutlinedButton("Войти по QR-коду", leading = {
+        AuthOutlinedButton(lText("Войти по QR-коду", "Sign in with QR code", "Увійти за QR-кодом", "Mit QR-Code anmelden", "Zaloguj kodem QR"), leading = {
             Icon(Icons.Filled.QrCode2, null, tint = Color.White, modifier = Modifier.size(20.dp))
         }, onClick = { showQrLoginDialog = true })
         if (showQrLoginDialog) {
@@ -704,8 +708,8 @@ private fun AuthLoginView(
         }
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Нет аккаунта? ", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
-            Text("Создать", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onCreateAccount))
+            Text(com.lormusic.app.model.betaText("Нет аккаунта? ", "Don't have an account? ", "Немає акаунта? ", "Kein Konto? ", "Nie masz konta? "), color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
+            Text(com.lormusic.app.model.betaText("Создать", "Create", "Створити", "Erstellen", "Utwórz"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onCreateAccount))
         }
         Spacer(Modifier.height(10.dp))
         AuthBackLink(onBack)
@@ -729,23 +733,23 @@ private fun AuthRegisterMethodView(
             Spacer(Modifier.height(24.dp))
             AppIconVectorPreview(AppIconOption.REGULAR, size = 92.dp, cornerRadius = 24.dp)
             Spacer(Modifier.height(22.dp))
-            Text("Создание аккаунта", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(com.lormusic.app.model.betaText("Создание аккаунта", "Create account", "Створення акаунта", "Konto erstellen", "Utwórz konto"), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Text("Выберите способ регистрации", color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp)
+            Text(com.lormusic.app.model.betaText("Выберите способ регистрации", "Choose sign-up method", "Виберіть спосіб реєстрації", "Wähle eine Registrierungsmethode", "Wybierz metodę rejestracji"), color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp)
             Spacer(Modifier.height(28.dp))
-            AuthOutlinedButton("Продолжить через Google", leading = { GoogleGIcon() }, onClick = onGoogle)
+            AuthOutlinedButton(lText("Продолжить через Google", "Continue with Google", "Продовжити через Google", "Mit Google fortfahren", "Kontynuuj z Google"), leading = { GoogleGIcon() }, onClick = onGoogle)
             Spacer(Modifier.height(12.dp))
-            AuthOutlinedButton("Продолжить через GitHub", leading = {
+            AuthOutlinedButton(lText("Продолжить через GitHub", "Continue with GitHub", "Продовжити через GitHub", "Mit GitHub fortfahren", "Kontynuuj z GitHub"), leading = {
                 Icon(painterResource(R.drawable.ic_github_mark), null, tint = Color.White, modifier = Modifier.size(20.dp))
             }, onClick = onGitHub)
             Spacer(Modifier.height(12.dp))
-            AuthOutlinedButton("Продолжить через Email", leading = {
+            AuthOutlinedButton(lText("Продолжить через Email", "Continue with Email", "Продовжити через Email", "Mit E-Mail fortfahren", "Kontynuuj przez Email"), leading = {
                 Icon(Icons.Filled.Email, null, tint = Color.White, modifier = Modifier.size(20.dp))
             }, onClick = onEmail)
             Spacer(Modifier.height(22.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Уже есть аккаунт? ", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
-                Text("Войти", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onHaveAccount))
+                Text(com.lormusic.app.model.betaText("Уже есть аккаунт? ", "Already have an account? ", "Вже є акаунт? ", "Bereits ein Konto? ", "Masz już konto? "), color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
+                Text(com.lormusic.app.model.betaText(lText("Войти", "Sign in", "Увійти", "Anmelden", "Zaloguj się"), "Sign in", "Увійти", "Anmelden", "Zaloguj się"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onHaveAccount))
             }
         }
         AuthBackLink(onBack)
@@ -777,14 +781,14 @@ private fun AuthEmailInputView(
             }
             Spacer(Modifier.height(24.dp))
             Text(
-                if (isReset) "Восстановление пароля" else "Введите email",
+                if (isReset) lText("Восстановление пароля", "Password recovery", "Відновлення пароля", "Passwort wiederherstellen", "Odzyskiwanie hasła") else lText("Введите email", "Enter your email", "Введіть email", "E-Mail eingeben", "Wpisz email"),
                 color = Color.White,
                 fontSize = 25.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "На этот адрес будет отправлен код подтверждения",
+                lText("На этот адрес будет отправлен код подтверждения", "A verification code will be sent to this address", "На цю адресу буде надіслано код підтвердження", "Ein Bestätigungscode wird an diese Adresse gesendet", "Kod weryfikacyjny zostanie wysłany na ten adres"),
                 color = Color.White.copy(alpha = 0.65f),
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
@@ -794,7 +798,7 @@ private fun AuthEmailInputView(
                 value = email,
                 onValueChange = { email = it },
                 singleLine = true,
-                placeholder = { Text("Электронная почта") },
+                placeholder = { Text(com.lormusic.app.model.betaText("Электронная почта", "Email address", "Електронна пошта", "E-Mail-Adresse", "Adres e-mail")) },
                 leadingIcon = { Icon(Icons.Filled.Email, null) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 shape = RoundedCornerShape(16.dp),
@@ -805,7 +809,7 @@ private fun AuthEmailInputView(
                 Text(error, color = Color(0xFFF87171), fontSize = 13.sp)
             }
             Spacer(Modifier.height(18.dp))
-            AuthWhitePillButton("Далее", enabled = email.contains("@"), busy = busy, trailingIcon = Icons.AutoMirrored.Filled.ArrowForward) {
+            AuthWhitePillButton(lText("Далее", "Next", "Далі", "Weiter", "Dalej"), enabled = email.contains("@"), busy = busy, trailingIcon = Icons.AutoMirrored.Filled.ArrowForward) {
                 onNext(email)
             }
         }
@@ -845,10 +849,10 @@ private fun AuthEmailCodeView(
                 Icon(Icons.Filled.VerifiedUser, null, tint = Color.White, modifier = Modifier.size(48.dp))
             }
             Spacer(Modifier.height(24.dp))
-            Text("Введите код", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text(com.lormusic.app.model.betaText("Введите код", "Enter code", "Введіть код", "Code eingeben", "Wpisz kod"), color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Мы отправили 6-значный код на $email",
+                lText("Мы отправили 6-значный код на $email", "We sent a 6-digit code to $email", "Ми надіслали 6-значний код на $email", "Wir haben einen 6-stelligen Code an $email gesendet", "Wysłaliśmy 6-cyfrowy kod na $email"),
                 color = Color.White.copy(alpha = 0.65f),
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
@@ -897,17 +901,17 @@ private fun AuthEmailCodeView(
                 Text(error, color = Color(0xFFF87171), fontSize = 13.sp)
             }
             Spacer(Modifier.height(20.dp))
-            AuthWhitePillButton("Подтвердить", enabled = code.length == 6, busy = busy) { onVerify(code) }
+            AuthWhitePillButton(lText("Подтвердить", "Verify", "Підтвердити", "Bestätigen", "Potwierdź"), enabled = code.length == 6, busy = busy) { onVerify(code) }
             Spacer(Modifier.height(14.dp))
             if (secondsLeft > 0) {
                 Text(
-                    "Отправить код повторно через 0:${secondsLeft.toString().padStart(2, '0')}",
+                    lText("Отправить код повторно через 0:${secondsLeft.toString().padStart(2, '0')}", "Resend code in 0:${secondsLeft.toString().padStart(2, '0')}", "Надіслати код повторно через 0:${secondsLeft.toString().padStart(2, '0')}", "Code erneut senden in 0:${secondsLeft.toString().padStart(2, '0')}", "Wyślij ponownie za 0:${secondsLeft.toString().padStart(2, '0')}"),
                     color = Color.White.copy(alpha = 0.55f),
                     fontSize = 13.sp
                 )
             } else {
                 TextButton(onClick = { secondsLeft = 60; onResend() }) {
-                    Text("Отправить код повторно", color = Color(0xFF60A5FA))
+                    Text(com.lormusic.app.model.betaText("Отправить код повторно", "Resend code", "Надіслати код повторно", "Code erneut senden", "Wyślij kod ponownie"), color = Color(0xFF60A5FA))
                 }
             }
         }
@@ -945,14 +949,14 @@ private fun AuthCreatePasswordView(
             }
             Spacer(Modifier.height(22.dp))
             Text(
-                if (isReset) "Новый пароль" else "Создайте пароль",
+                if (isReset) lText("Новый пароль", "New password", "Новий пароль", "Neues Passwort", "Nowe hasło") else lText("Создайте пароль", "Create password", "Створіть пароль", "Passwort erstellen", "Utwórz hasło"),
                 color = Color.White,
                 fontSize = 25.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "Придумайте надёжный пароль для защиты аккаунта",
+                lText("Придумайте надёжный пароль для защиты аккаунта", "Choose a strong password to protect your account", "Придумайте надійний пароль для захисту акаунта", "Wähle ein sicheres Passwort für dein Konto", "Wybierz silne hasło, aby chronić konto"),
                 color = Color.White.copy(alpha = 0.65f),
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
@@ -962,7 +966,7 @@ private fun AuthCreatePasswordView(
                 value = pass1,
                 onValueChange = { pass1 = it },
                 singleLine = true,
-                placeholder = { Text("Новый пароль") },
+                placeholder = { Text(com.lormusic.app.model.betaText(lText("Новый пароль", "New password", "Новий пароль", "Neues Passwort", "Nowe hasło"), "New password", "Новий пароль", "Neues Passwort", "Nowe hasło")) },
                 leadingIcon = { Icon(Icons.Filled.Lock, null) },
                 trailingIcon = {
                     IconButton(onClick = { show1 = !show1 }) {
@@ -978,7 +982,7 @@ private fun AuthCreatePasswordView(
                 value = pass2,
                 onValueChange = { pass2 = it },
                 singleLine = true,
-                placeholder = { Text("Повторите пароль") },
+                placeholder = { Text(com.lormusic.app.model.betaText("Повторите пароль", "Confirm password", "Повторіть пароль", "Passwort wiederholen", "Powtórz hasło")) },
                 leadingIcon = { Icon(Icons.Filled.Lock, null) },
                 trailingIcon = {
                     IconButton(onClick = { show2 = !show2 }) {
@@ -991,7 +995,7 @@ private fun AuthCreatePasswordView(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                if (mismatch) "Пароли не совпадают" else "Минимум 8 символов",
+                if (mismatch) lText("Пароли не совпадают", "Passwords do not match", "Паролі не збігаються", "Passwörter stimmen nicht überein", "Hasła nie pasują do siebie") else lText("Минимум 8 символов", "At least 8 characters", "Мінімум 8 символів", "Mindestens 8 Zeichen", "Minimum 8 znaków"),
                 color = if (mismatch) Color(0xFFF87171) else Color.White.copy(alpha = 0.55f),
                 fontSize = 13.sp,
                 modifier = Modifier.fillMaxWidth()
@@ -1001,7 +1005,7 @@ private fun AuthCreatePasswordView(
                 Text(error, color = Color(0xFFF87171), fontSize = 13.sp)
             }
             Spacer(Modifier.height(18.dp))
-            AuthWhitePillButton("Далее", enabled = valid, busy = busy, trailingIcon = Icons.AutoMirrored.Filled.ArrowForward) {
+            AuthWhitePillButton(lText("Далее", "Next", "Далі", "Weiter", "Dalej"), enabled = valid, busy = busy, trailingIcon = Icons.AutoMirrored.Filled.ArrowForward) {
                 onSubmit(pass1)
             }
         }
@@ -1073,8 +1077,8 @@ private fun AuthCreateProfileView(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Filled.AddPhotoAlternate, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(28.dp))
                         Spacer(Modifier.height(4.dp))
-                        Text("Выбрать баннер (необязательно)", color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
-                        Text("+ Добавить баннер", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(com.lormusic.app.model.betaText("Выбрать баннер (необязательно)", "Choose banner (optional)", "Вибрати банер (необов'язково)", "Banner wählen (optional)", "Wybierz baner (opcjonalnie)"), color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
+                        Text(lText("+ Добавить баннер", "+ Add banner", "+ Додати банер", "+ Banner hinzufügen", "+ Dodaj baner"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
                 }
             }
@@ -1121,7 +1125,7 @@ private fun AuthCreateProfileView(
         }
 
         Spacer(Modifier.height(6.dp))
-        Text("Фото профиля (необязательно)", color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
+        Text(com.lormusic.app.model.betaText("Фото профиля (необязательно)", "Profile photo (optional)", "Фото профілю (необов'язково)", "Profilfoto (optional)", "Zdjęcie profilowe (opcjonalnie)"), color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
         // 6 default GitHub-style identicons picker (reference 2)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1145,16 +1149,16 @@ private fun AuthCreateProfileView(
         }
 
         Spacer(Modifier.height(16.dp))
-        Text("Создание профиля", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(com.lormusic.app.model.betaText("Создание профиля", "Create profile", "Створення профілю", "Profil erstellen", "Tworzenie profilu"), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        Text("Расскажите о себе, чтобы завершить регистрацию", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, textAlign = TextAlign.Center)
+        Text(com.lormusic.app.model.betaText("Расскажите о себе, чтобы завершить регистрацию", "Tell us about yourself to finish setup", "Розкажіть про себе, щоб завершити реєстрацію", "Erzähle etwas über dich, um abzuschließen", "Opowiedz o sobie, aby dokończyć rejestrację"), color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(18.dp))
 
         OutlinedTextField(
             value = nickname,
             onValueChange = { nickname = it },
             singleLine = true,
-            placeholder = { Text("Никнейм (обязательно)") },
+            placeholder = { Text(com.lormusic.app.model.betaText("Никнейм (обязательно)", "Nickname (required)", "Нікнейм (обов'язково)", "Spitzname (erforderlich)", "Nick (wymagane)")) },
             leadingIcon = { Icon(Icons.Filled.Badge, null) },
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth()
@@ -1164,10 +1168,10 @@ private fun AuthCreateProfileView(
             value = username,
             onValueChange = { username = it.filter { c -> c.isLetterOrDigit() || c in "_.-" }.take(32) },
             singleLine = true,
-            placeholder = { Text("Юзернейм @username (от 4 символов)") },
+            placeholder = { Text(com.lormusic.app.model.betaText("Юзернейм @username (от 4 символов)", "Username @username (min 4 chars)", "Юзернейм @username (від 4 символів)", "Benutzername @username (mind. 4 Zeichen)", "Nazwa @username (min. 4 znaki)")) },
             leadingIcon = { Icon(Icons.Filled.AlternateEmail, null) },
             isError = username.trim().length in 1..3,
-            supportingText = if (username.trim().length in 1..3) { { Text("Минимум 4 символа") } } else null,
+            supportingText = if (username.trim().length in 1..3) { { Text(com.lormusic.app.model.betaText("Минимум 4 символа", "Minimum 4 characters", "Мінімум 4 символи", "Mindestens 4 Zeichen", "Minimum 4 znaki")) } } else null,
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth()
         )
@@ -1177,7 +1181,7 @@ private fun AuthCreateProfileView(
             onValueChange = { bio = it.take(200) },
             minLines = 2,
             maxLines = 3,
-            placeholder = { Text("О себе / любимые жанры (необязательно)") },
+            placeholder = { Text(com.lormusic.app.model.betaText("О себе / любимые жанры (необязательно)", "About / favorite genres (optional)", "Про себе / улюблені жанри (необов'язково)", "Über mich / Lieblingsgenres (optional)", "O mnie / ulubione gatunki (opcjonalnie)")) },
             leadingIcon = { Icon(Icons.Filled.QueueMusic, null) },
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth()
@@ -1188,7 +1192,7 @@ private fun AuthCreateProfileView(
         }
         Spacer(Modifier.height(18.dp))
         AuthWhitePillButton(
-            "Готово",
+            lText("Готово", "Done", "Готово", "Fertig", "Gotowe"),
             enabled = nickname.trim().isNotEmpty() && (username.trim().isEmpty() || username.trim().length >= 4),
             busy = busy,
             trailingIcon = Icons.Filled.Check
@@ -1200,7 +1204,7 @@ private fun AuthCreateProfileView(
     }
 }
 
-/** Final onboarding screen matching reference (9): "Приятного использования!" */
+/** Final onboarding screen matching reference (9): lText("Приятного использования!", "Enjoy LorMusic!", "Приємного користування!", "Viel Spaß mit LorMusic!", "Miłego korzystania!") */
 @Composable
 fun OnboardingEnjoyStep(
     isSignedIn: Boolean,
@@ -1227,7 +1231,7 @@ fun OnboardingEnjoyStep(
                 }
                 Spacer(Modifier.height(22.dp))
                 Text(
-                    "Приятного использования!",
+                    lText("Приятного использования!", "Enjoy LorMusic!", "Приємного користування!", "Viel Spaß mit LorMusic!", "Miłego korzystania!"),
                     color = Color.White,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
@@ -1235,7 +1239,7 @@ fun OnboardingEnjoyStep(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Настройка завершена. Всё готово к прослушиванию музыки в LorMusic",
+                    lText("Настройка завершена. Всё готово к прослушиванию музыки в LorMusic", "Setup complete. Everything is ready for listening in LorMusic", "Налаштування завершено. Усе готово до прослуховування в LorMusic", "Einrichtung abgeschlossen. Alles bereit für LorMusic", "Konfiguracja zakończona. Wszystko gotowe w LorMusic"),
                     color = Color.White.copy(alpha = 0.65f),
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center
@@ -1253,20 +1257,20 @@ fun OnboardingEnjoyStep(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(Icons.Filled.CheckCircle, null, tint = Color(0xFF4ADE80), modifier = Modifier.size(22.dp))
                             Text(
-                                if (isSignedIn) "Аккаунт успешно подключён" else "Гостевой режим активирован",
+                                if (isSignedIn) lText("Аккаунт успешно подключён", "Account connected", "Акаунт успішно підключено", "Konto erfolgreich verbunden", "Konto połączone") else lText("Гостевой режим активирован", "Guest mode enabled", "Гостьовий режим активовано", "Gastmodus aktiviert", "Tryb gościa aktywowany"),
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 15.sp
                             )
                         }
                         Text(
-                            if (isSignedIn) "Ваша медиатека теперь синхронизирована" else "Вы можете войти в аккаунт в любой момент в настройках",
+                            if (isSignedIn) lText("Ваша медиатека теперь синхронизирована", "Your library is now synced", "Ваша медіатека тепер синхронізована", "Deine Mediathek wird jetzt synchronisiert", "Twoja biblioteka jest teraz zsynchronizowana") else lText("Вы можете войти в аккаунт в любой момент в настройках", "You can sign in anytime in Settings", "Ви можете увійти в акаунт будь-коли в налаштуваннях", "Du kannst dich jederzeit in den Einstellungen anmelden", "Możesz zalogować się w dowolnym momencie w Ustawieniach"),
                             color = Color.White.copy(alpha = 0.85f),
                             fontSize = 14.sp,
                             modifier = Modifier.padding(start = 34.dp)
                         )
                         Text(
-                            if (isSignedIn) "Доступны все возможности и нейросеть Lorraine" else "Войдите в аккаунт, чтобы открыть нейросеть Lorraine и облако",
+                            if (isSignedIn) lText("Доступны все возможности и нейросеть Lorraine", "All features and Lorraine AI unlocked", "Доступні всі можливості та нейромережа Lorraine", "Alle Funktionen und Lorraine KI freigeschaltet", "Wszystkie funkcje i Lorraine AI są dostępne") else lText("Войдите в аккаунт, чтобы открыть нейросеть Lorraine и облако", "Sign in to unlock Lorraine AI and cloud sync", "Увійдіть в акаунт, щоб відкрити Lorraine AI та хмару", "Melde dich an, um Lorraine KI und Cloud freizuschalten", "Zaloguj się, aby odblokować Lorraine AI i chmurę"),
                             color = Color.White.copy(alpha = 0.85f),
                             fontSize = 14.sp,
                             modifier = Modifier.padding(start = 34.dp)
@@ -1275,10 +1279,10 @@ fun OnboardingEnjoyStep(
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                AuthWhitePillButton("Начать прослушивание", onClick = onStartListening)
+                AuthWhitePillButton(lText("Начать прослушивание", "Start listening", "Почати прослуховування", "Jetzt hören", "Zacznij słuchać"), onClick = onStartListening)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Вы всегда можете изменить настройки в профиле",
+                    lText("Вы всегда можете изменить настройки в профиле", "You can always change settings in your profile", "Ви завжди можете змінити налаштування в профілі", "Du kannst die Einstellungen jederzeit im Profil ändern", "Zawsze możesz zmienić ustawienia w profilu"),
                     color = Color.White.copy(alpha = 0.5f),
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center
@@ -1304,7 +1308,7 @@ private fun QrLoginShowDialog(
             qrCode = code
             qrPayload = payload
         }.onFailure {
-            errorMsg = "Не удалось создать QR-код"
+            errorMsg = lText("Не удалось создать QR-код", "Failed to generate QR code", "Не вдалося створити QR-код", "QR-Code konnte nicht erstellt werden", "Nie udało się wygenerować kodu QR")
         }
     }
 
@@ -1317,7 +1321,7 @@ private fun QrLoginShowDialog(
                 onApproved()
                 break
             } else if (status == "expired") {
-                errorMsg = "QR-код истёк"
+                errorMsg = lText("QR-код истёк", "QR code expired", "Термін дії QR-коду минув", "QR-Code abgelaufen", "Kod QR wygasł")
                 break
             }
         }
@@ -1325,7 +1329,7 @@ private fun QrLoginShowDialog(
 
     com.lormusic.app.ui.components.BlurredAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Вход по QR-коду", fontWeight = FontWeight.Bold) },
+        title = { Text(com.lormusic.app.model.betaText("Вход по QR-коду", "QR Code Sign-In", "Вхід за QR-кодом", "QR-Code-Anmeldung", "Logowanie kodem QR"), fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -1333,7 +1337,7 @@ private fun QrLoginShowDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "Откройте LorMusic на другом устройстве -> Настройки -> Устройства -> QR -> Сканировать",
+                    lText("Откройте LorMusic на другом устройстве -> Настройки -> Устройства -> QR -> Сканировать", "Open LorMusic on another device -> Settings -> Devices -> QR -> Scan", "Відкрийте LorMusic на іншому пристрої -> Налаштування -> Пристрої -> QR -> Сканувати", "Öffne LorMusic auf einem anderen Gerät -> Einstellungen -> Geräte -> QR -> Scannen", "Otwórz LorMusic na innym urządzeniu -> Ustawienia -> Urządzenia -> QR -> Skanuj"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -1348,7 +1352,7 @@ private fun QrLoginShowDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Закрыть") }
+            TextButton(onClick = onDismiss) { Text(com.lormusic.app.model.betaText("Закрыть", "Close", "Закрити", "Schließen", "Zamknij")) }
         }
     )
 }
@@ -1390,6 +1394,19 @@ fun LorProfileEditScreen(
     var showLogoutConfirm by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showColorPicker by remember { mutableStateOf(false) }
+    var showBgColorPicker by remember { mutableStateOf(false) }
+    var profileBgStart by remember(user?.id, user?.profileBgStart) { mutableStateOf(user?.profileBgStart.orEmpty()) }
+    var profileBgEnd by remember(user?.id, user?.profileBgEnd) { mutableStateOf(user?.profileBgEnd.orEmpty()) }
+    var myPublicPlaylists by remember(user?.id) { mutableStateOf<List<com.lormusic.app.data.LorPublicPlaylist>>(emptyList()) }
+    val hasAnyBadge = user?.hasAnyBadge == true
+    LaunchedEffect(user?.id) {
+        LorAccountManager.refreshMe(context)
+        LorAccountManager.currentUser?.let { fresh ->
+            profileBgStart = fresh.profileBgStart
+            profileBgEnd = fresh.profileBgEnd
+            myPublicPlaylists = LorAccountManager.fetchPublicPlaylists(ownerId = fresh.id)
+        }
+    }
 
     val pickAvatar = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -1413,7 +1430,7 @@ fun LorProfileEditScreen(
                         mime.startsWith("video/") -> {
                             withContext(Dispatchers.Main) {
                                 isError = false
-                                statusText = "Обработка видео (до 30 сек)..."
+                                statusText = lText("Обработка видео (до 30 сек)...", "Processing video (up to 30s)...", "Обробка відео (до 30 сек)...", "Video wird verarbeitet (bis 30 Sek.)...", "Przetwarzanie wideo (do 30 s)...")
                             }
                             val trimmed = trimVideoTo30Seconds(context, uri)
                             withContext(Dispatchers.Main) {
@@ -1421,10 +1438,10 @@ fun LorProfileEditScreen(
                                     bannerBitmap = null
                                     bannerBytes = trimmed
                                     bannerExt = "mp4"
-                                    statusText = "Видео-баннер готов, нажмите «Сохранить изменения»"
+                                    statusText = lText("Видео-баннер готов, нажмите «Сохранить изменения»", "Video banner ready, tap Save changes", "Відео-банер готовий, натисніть «Зберегти зміни»", "Video-Banner bereit, tippe auf Änderungen speichern", "Baner wideo gotowy, kliknij Zapisz zmiany")
                                 } else {
                                     isError = true
-                                    statusText = "Не удалось обработать видео (макс. 15 МБ)"
+                                    statusText = lText("Не удалось обработать видео (макс. 15 МБ)", "Failed to process video (max 15 MB)", "Не вдалося обробити відео (макс. 15 МБ)", "Video konnte nicht verarbeitet werden (max. 15 MB)", "Nie udało się przetworzyć wideo (maks. 15 MB)")
                                 }
                             }
                         }
@@ -1436,10 +1453,10 @@ fun LorProfileEditScreen(
                                     bannerBytes = bytes
                                     bannerExt = "gif"
                                     isError = false
-                                    statusText = "GIF-баннер выбран"
+                                    statusText = lText("GIF-баннер выбран", "GIF banner selected", "GIF-банер вибрано", "GIF-Banner ausgewählt", "Wybrano baner GIF")
                                 } else {
                                     isError = true
-                                    statusText = "GIF слишком большой (макс. 15 МБ)"
+                                    statusText = lText("GIF слишком большой (макс. 15 МБ)", "GIF is too large (max 15 MB)", "GIF занадто великий (макс. 15 МБ)", "GIF ist zu groß (max. 15 MB)", "GIF jest za duży (maks. 15 MB)")
                                 }
                             }
                         }
@@ -1519,7 +1536,7 @@ fun LorProfileEditScreen(
                         nickColorEnd = c2
                     ).onSuccess {
                         isError = false
-                        statusText = "Цвет никнейма обновлён"
+                        statusText = lText("Цвет никнейма обновлён", "Nickname color updated", "Колір нікнейму оновлено", "Nickname-Farbe aktualisiert", "Kolor pseudonimu zaktualizowany")
                     }
                 }
             },
@@ -1527,11 +1544,52 @@ fun LorProfileEditScreen(
         )
     }
 
+    if (showBgColorPicker) {
+        val bgUpdatedText = com.lormusic.app.model.betaText(
+            "Фон профиля обновлён",
+            "Profile background updated",
+            "Фон профілю оновлено",
+            "Profilhintergrund aktualisiert",
+            "Tło profilu zaktualizowane"
+        )
+        com.lormusic.app.ui.components.ProfileBackgroundColorPickerDialog(
+            initialStart = profileBgStart,
+            initialEnd = profileBgEnd,
+            onApply = { c1, c2 ->
+                profileBgStart = c1
+                profileBgEnd = c2
+                showBgColorPicker = false
+                scope.launch {
+                    LorAccountManager.updateProfile(
+                        context = context,
+                        nickname = nickname.trim().ifBlank { user?.displayName ?: "LorMusic" },
+                        username = username.trim(),
+                        bio = bio.trim(),
+                        identiconId = selectedIdenticon,
+                        nickColorStart = nickColorStart,
+                        nickColorEnd = nickColorEnd,
+                        profileBgStart = c1,
+                        profileBgEnd = c2
+                    ).onSuccess { updated ->
+                        profileBgStart = updated.profileBgStart
+                        profileBgEnd = updated.profileBgEnd
+                        isError = false
+                        statusText = bgUpdatedText
+                    }.onFailure { err ->
+                        isError = true
+                        statusText = err.message ?: "Error"
+                    }
+                }
+            },
+            onDismiss = { showBgColorPicker = false }
+        )
+    }
+
     if (showLogoutConfirm) {
         com.lormusic.app.ui.components.BlurredAlertDialog(
             onDismissRequest = { showLogoutConfirm = false },
-            title = { Text("Выйти из аккаунта?", fontWeight = FontWeight.Bold) },
-            text = { Text("Вы уверены, что хотите выйти из аккаунта LorMusic на этом устройстве? Облачные чаты и история останутся в безопасности на сервере.") },
+            title = { Text(com.lormusic.app.model.betaText("Выйти из аккаунта?", "Sign out?", "Вийти з акаунта?", "Abmelden?", "Wylogować się?"), fontWeight = FontWeight.Bold) },
+            text = { Text(com.lormusic.app.model.betaText("Вы уверены, что хотите выйти из аккаунта LorMusic на этом устройстве? Облачные чаты и история останутся в безопасности на сервере.", "Are you sure you want to sign out of LorMusic on this device? Your cloud chats and history will stay safe on the server.", "Ви впевнені, що хочете вийти з акаунта LorMusic на цьому пристрої? Хмарні чати та історія залишаться на сервері.", "Möchtest du dich auf diesem Gerät wirklich von LorMusic abmelden? Deine Cloud-Chats und dein Verlauf bleiben auf dem Server gespeichert.", "Czy na pewno chcesz się wylogować z LorMusic na tym urządzeniu? Czaty w chmurze i historia pozostaną bezpieczne na serwerze.")) },
             confirmButton = {
                 TextButton(onClick = {
                     showLogoutConfirm = false
@@ -1540,12 +1598,12 @@ fun LorProfileEditScreen(
                         onLoggedOut()
                     }
                 }) {
-                    Text("Выйти", color = colors.error, fontWeight = FontWeight.SemiBold)
+                    Text(com.lormusic.app.model.betaText("Выйти", "Sign out", "Вийти", "Abmelden", "Wyloguj"), color = colors.error, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutConfirm = false }) {
-                    Text("Отмена")
+                    Text(com.lormusic.app.model.betaText("Отмена", "Cancel", "Скасувати", "Abbrechen", "Anuluj"))
                 }
             }
         )
@@ -1558,7 +1616,7 @@ fun LorProfileEditScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(colors.background)
+                    .background(com.lormusic.app.ui.components.profileBackgroundBrush(profileBgStart, profileBgEnd, colors.background))
                     .hazeSource(haze)
                     .navigationBarsPadding()
                     .imePadding()
@@ -1603,7 +1661,7 @@ fun LorProfileEditScreen(
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Icon(Icons.Filled.AddPhotoAlternate, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(26.dp))
                                         Spacer(Modifier.height(4.dp))
-                                        Text("Фото, GIF или видео до 30с", color = colors.onSurfaceVariant, fontSize = 12.sp)
+                                        Text(com.lormusic.app.model.betaText("Фото, GIF или видео до 30с", "Photo, GIF or video up to 30s", "Фото, GIF або відео до 30с", "Foto, GIF oder Video bis 30s", "Zdjęcie, GIF lub wideo do 30s"), color = colors.onSurfaceVariant, fontSize = 12.sp)
                                     }
                                 }
                                 Surface(
@@ -1617,7 +1675,7 @@ fun LorProfileEditScreen(
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Icon(Icons.Filled.Edit, null, tint = Color.White, modifier = Modifier.size(13.dp))
-                                        Text("Баннер", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                        Text(com.lormusic.app.model.betaText("Баннер", "Banner", "Банер", "Banner", "Baner"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                                     }
                                 }
                             }
@@ -1700,7 +1758,7 @@ fun LorProfileEditScreen(
 
                         Spacer(Modifier.height(14.dp))
                         Text(
-                            text = "Стандартные аватары",
+                            text = com.lormusic.app.model.betaText("Стандартные аватары", "Default avatars", "Стандартні аватари", "Standard-Avatare", "Domyślne awatary"),
                             color = colors.onSurfaceVariant,
                             fontSize = 12.sp,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -1750,7 +1808,7 @@ fun LorProfileEditScreen(
                         OutlinedTextField(
                             value = nickname,
                             onValueChange = { nickname = it.take(40) },
-                            label = { Text("Никнейм") },
+                            label = { Text(com.lormusic.app.model.betaText("Никнейм", "Nickname", "Нікнейм", "Spitzname", "Nick")) },
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -1758,18 +1816,18 @@ fun LorProfileEditScreen(
                         OutlinedTextField(
                             value = username,
                             onValueChange = { username = it.filter { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '.' || ch == '-' }.take(28) },
-                            label = { Text("Имя пользователя") },
+                            label = { Text(com.lormusic.app.model.betaText("Имя пользователя", "Username", "Ім'я користувача", "Benutzername", "Nazwa użytkownika")) },
                             prefix = { Text("@") },
                             singleLine = true,
                             isError = username.trim().length in 1..3,
-                            supportingText = if (username.trim().length in 1..3) { { Text("Минимум 4 символа") } } else null,
+                            supportingText = if (username.trim().length in 1..3) { { Text(com.lormusic.app.model.betaText("Минимум 4 символа", "Minimum 4 characters", "Мінімум 4 символи", "Mindestens 4 Zeichen", "Minimum 4 znaki")) } } else null,
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
                             value = bio,
                             onValueChange = { bio = it.take(180) },
-                            label = { Text("О себе") },
+                            label = { Text(com.lormusic.app.model.betaText("О себе", "About", "Про себе", "Über mich", "O mnie")) },
                             maxLines = 3,
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -1786,7 +1844,7 @@ fun LorProfileEditScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (user.publicId > 0) {
-                                Text("ID пользователя: #${user.publicId}", color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text(lText("ID пользователя: #${user.publicId}", "User ID: #${user.publicId}", "ID користувача: #${user.publicId}", "Benutzer-ID: #${user.publicId}", "ID użytkownika: #${user.publicId}"), color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                             }
                             if (user.email.isNotBlank()) {
                                 Text("Email: ${user.email}", color = colors.onSurface, fontSize = 13.sp)
@@ -1797,7 +1855,60 @@ fun LorProfileEditScreen(
                                 if (user.email.isNotBlank()) add("Email")
                             }.joinToString(" · ")
                             if (providers.isNotBlank()) {
-                                Text("Способы входа: $providers", color = colors.onSurfaceVariant, fontSize = 12.sp)
+                                Text(lText("Способы входа: $providers", "Sign-in methods: $providers", "Способи входу: $providers", "Anmeldemethoden: $providers", "Metody logowania: $providers"), color = colors.onSurfaceVariant, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+
+                if (myPublicPlaylists.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = colors.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "${com.lormusic.app.model.betaText("Публичные плейлисты", "Public playlists", "Публічні плейлисти", "Öffentliche Playlists", "Publiczne playlisty")} (${myPublicPlaylists.size})",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            myPublicPlaylists.forEach { pl ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(colors.surfaceContainerHigh)
+                                        .padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    if (pl.coverUrl.isNotBlank()) {
+                                        RemoteUrlImage(
+                                            url = pl.coverUrl,
+                                            contentDescription = pl.name,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
+                                        )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(colors.primaryContainer),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Filled.QueueMusic, null, tint = colors.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                                        }
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(pl.name, fontWeight = FontWeight.SemiBold, maxLines = 1, color = colors.onSurface)
+                                        Text(
+                                            "${pl.trackCount} ${com.lormusic.app.model.betaText("треков", "tracks", "треків", "Titel", "utworów")}",
+                                            fontSize = 11.sp,
+                                            color = colors.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1833,15 +1944,17 @@ fun LorProfileEditScreen(
                                 bannerExt = bannerExt,
                                 clearAvatar = clearAvatar,
                                 nickColorStart = nickColorStart,
-                                nickColorEnd = nickColorEnd
+                                nickColorEnd = nickColorEnd,
+                                profileBgStart = profileBgStart,
+                                profileBgEnd = profileBgEnd
                             )
                             busy = false
                             res.onSuccess {
                                 isError = false
-                                statusText = "Профиль сохранён"
+                                statusText = lText("Профиль сохранён", "Profile saved", "Профіль збережено", "Profil gespeichert", "Profil zapisany")
                             }.onFailure { err ->
                                 isError = true
-                                statusText = err.message ?: "Не удалось сохранить профиль"
+                                statusText = err.message ?: lText("Не удалось сохранить профиль", "Failed to save profile", "Не вдалося зберегти профіль", "Profil konnte nicht gespeichert werden", "Nie udało się zapisać profilu")
                             }
                         }
                     },
@@ -1852,7 +1965,7 @@ fun LorProfileEditScreen(
                     if (busy) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.onPrimary)
                     } else {
-                        Text("Сохранить изменения", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(com.lormusic.app.model.betaText("Сохранить изменения", "Save changes", "Зберегти зміни", "Änderungen speichern", "Zapisz zmiany"), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     }
                 }
 
@@ -1869,7 +1982,7 @@ fun LorProfileEditScreen(
                 ) {
                     Icon(Icons.Filled.Logout, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Выйти из аккаунта", fontWeight = FontWeight.SemiBold)
+                    Text(com.lormusic.app.model.betaText("Выйти из аккаунта", "Sign out", "Вийти з акаунта", "Abmelden", "Wyloguj się"), fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -1912,7 +2025,7 @@ fun LorProfileEditScreen(
                         .padding(horizontal = 22.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Профиль", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                    Text(com.lormusic.app.model.betaText("Профиль", "Profile", "Профіль", "Profil", "Profil"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                 }
                 Box {
                     Box(
@@ -1971,7 +2084,49 @@ fun LorProfileEditScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(Icons.Filled.Palette, null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                        Text("Цветной никнейм", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.onSurface)
+                        Text(com.lormusic.app.model.betaText("Цветной никнейм", "Colored nickname", "Кольоровий нікнейм", "Farbiger Spitzname", "Kolorowy nick"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.onSurface)
+                    }
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                showMoreMenu = false
+                                if (hasAnyBadge) {
+                                    showBgColorPicker = true
+                                } else {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        lText("Доступно только владельцам любого бейджа", "Available only to users with any badge", "Доступно лише власникам будь-якого бейджа", "Nur für Nutzer mit einem Abzeichen verfügbar", "Dostępne tylko dla posiadaczy dowolnej odznaki"),
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (hasAnyBadge) Icons.Filled.Gradient else Icons.Filled.Lock,
+                            contentDescription = null,
+                            tint = if (hasAnyBadge) colors.primary else colors.onSurface.copy(alpha = 0.38f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = com.lormusic.app.model.betaText("Фон профиля", "Profile background", "Фон профілю", "Profilhintergrund", "Tło profilu"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = if (hasAnyBadge) colors.onSurface else colors.onSurface.copy(alpha = 0.42f),
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (!hasAnyBadge) {
+                            Icon(
+                                imageVector = Icons.Filled.Lock,
+                                contentDescription = null,
+                                tint = colors.onSurface.copy(alpha = 0.38f),
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -2019,10 +2174,10 @@ fun LorDevicesScreen(
             scope.launch {
                 val res = LorAccountManager.approveQrLogin(scanned)
                 res.onSuccess {
-                    android.widget.Toast.makeText(context, "Устройство успешно авторизовано", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(context, lText("Устройство успешно авторизовано", "Device authorized successfully", "Пристрій успішно авторизовано", "Gerät erfolgreich autorisiert", "Urządzenie zostało autoryzowane"), android.widget.Toast.LENGTH_SHORT).show()
                     reload()
                 }.onFailure { err ->
-                    android.widget.Toast.makeText(context, err.message ?: "Ошибка QR-входа", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(context, err.message ?: lText("Ошибка QR-входа", "QR sign-in failed", "Помилка QR-входу", "QR-Anmeldefehler", "Błąd logowania QR"), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -2041,8 +2196,8 @@ fun LorDevicesScreen(
     pendingRevoke?.let { sess ->
         com.lormusic.app.ui.components.BlurredAlertDialog(
             onDismissRequest = { pendingRevoke = null },
-            title = { Text("Завершить сеанс?", fontWeight = FontWeight.Bold) },
-            text = { Text("Устройство «${sess.deviceName}» будет отключено от вашего аккаунта LorMusic.") },
+            title = { Text(com.lormusic.app.model.betaText("Завершить сеанс?", "End session?", "Завершити сеанс?", "Sitzung beenden?", "Zakończyć sesję?"), fontWeight = FontWeight.Bold) },
+            text = { Text(lText("Устройство «${sess.deviceName}» будет отключено от вашего аккаунта LorMusic.", "Device «${sess.deviceName}» will be signed out of your LorMusic account.", "Пристрій «${sess.deviceName}» буде відключено від вашого акаунта LorMusic.", "Gerät «${sess.deviceName}» wird von deinem LorMusic-Konto abgemeldet.", "Urządzenie «${sess.deviceName}» zostanie wylogowane z Twojego konta LorMusic.")) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingRevoke = null
@@ -2055,17 +2210,17 @@ fun LorDevicesScreen(
                             reload()
                         }
                     }
-                }) { Text("Выйти", color = colors.error, fontWeight = FontWeight.SemiBold) }
+                }) { Text(com.lormusic.app.model.betaText("Выйти", "Sign out", "Вийти", "Abmelden", "Wyloguj"), color = colors.error, fontWeight = FontWeight.SemiBold) }
             },
-            dismissButton = { TextButton(onClick = { pendingRevoke = null }) { Text("Отмена") } }
+            dismissButton = { TextButton(onClick = { pendingRevoke = null }) { Text(com.lormusic.app.model.betaText("Отмена", "Cancel", "Скасувати", "Abbrechen", "Anuluj")) } }
         )
     }
 
     if (confirmRevokeAll) {
         com.lormusic.app.ui.components.BlurredAlertDialog(
             onDismissRequest = { confirmRevokeAll = false },
-            title = { Text("Завершить все другие сеансы?", fontWeight = FontWeight.Bold) },
-            text = { Text("Все устройства, кроме текущего, будут отключены от аккаунта.") },
+            title = { Text(lText("Завершить все другие сеансы?", "Sign out all other sessions?", "Завершити всі інші сеанси?", "Alle anderen Sitzungen beenden?", "Zakończyć wszystkie inne sesje?"), fontWeight = FontWeight.Bold) },
+            text = { Text(lText("Все устройства, кроме текущего, будут отключены от аккаунта.", "All devices except this one will be signed out.", "Усі пристрої, крім поточного, буде відключено від акаунта.", "Alle Geräte außer diesem werden abgemeldet.", "Wszystkie urządzenia poza obecnym zostaną wylogowane.")) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRevokeAll = false
@@ -2073,9 +2228,9 @@ fun LorDevicesScreen(
                         LorAccountManager.revokeSession(allOthers = true)
                         reload()
                     }
-                }) { Text("Завершить", color = colors.error, fontWeight = FontWeight.SemiBold) }
+                }) { Text(com.lormusic.app.model.betaText("Завершить", "End", "Завершити", "Beenden", "Zakończ"), color = colors.error, fontWeight = FontWeight.SemiBold) }
             },
-            dismissButton = { TextButton(onClick = { confirmRevokeAll = false }) { Text("Отмена") } }
+            dismissButton = { TextButton(onClick = { confirmRevokeAll = false }) { Text(com.lormusic.app.model.betaText("Отмена", "Cancel", "Скасувати", "Abbrechen", "Anuluj")) } }
         )
     }
 
@@ -2100,7 +2255,7 @@ fun LorDevicesScreen(
                     }
                 } else if (sessions.isEmpty()) {
                     Text(
-                        "Нет активных устройств",
+                        lText("Нет активных устройств", "No active devices", "Немає активних пристроїв", "Keine aktiven Geräte", "Brak aktywnych urządzeń"),
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 32.dp)
                     )
@@ -2144,7 +2299,7 @@ fun LorDevicesScreen(
                                             if (sess.isCurrent) {
                                                 Surface(shape = RoundedCornerShape(8.dp), color = colors.primaryContainer) {
                                                     Text(
-                                                        "Это устройство",
+                                                        lText("Это устройство", "This device", "Цей пристрій", "Dieses Gerät", "To urządzenie"),
                                                         fontSize = 10.sp,
                                                         fontWeight = FontWeight.SemiBold,
                                                         color = colors.onPrimaryContainer,
@@ -2154,11 +2309,11 @@ fun LorDevicesScreen(
                                             }
                                         }
                                         if (fmtDate.isNotBlank()) {
-                                            Text("Активность: $fmtDate", fontSize = 12.sp, color = colors.onSurfaceVariant)
+                                            Text(lText("Активность: $fmtDate", "Active: $fmtDate", "Активність: $fmtDate", "Aktiv: $fmtDate", "Aktywność: $fmtDate"), fontSize = 12.sp, color = colors.onSurfaceVariant)
                                         }
                                     }
                                     TextButton(onClick = { pendingRevoke = sess }) {
-                                        Text("Выйти", color = colors.error, fontSize = 13.sp)
+                                        Text(com.lormusic.app.model.betaText("Выйти", "Sign out", "Вийти", "Abmelden", "Wyloguj"), color = colors.error, fontSize = 13.sp)
                                     }
                                 }
                                 if (idx < sessions.lastIndex) {
@@ -2178,7 +2333,7 @@ fun LorDevicesScreen(
                             ),
                             modifier = Modifier.fillMaxWidth().height(48.dp)
                         ) {
-                            Text("Завершить все другие сеансы", fontWeight = FontWeight.SemiBold)
+                            Text(com.lormusic.app.model.betaText("Завершить все другие сеансы", "Sign out all other sessions", "Завершити всі інші сеанси", "Alle anderen Sitzungen beenden", "Zakończ wszystkie inne sesje"), fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -2222,7 +2377,7 @@ fun LorDevicesScreen(
                         .padding(horizontal = 22.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Устройства", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                    Text(com.lormusic.app.model.betaText("Устройства", "Devices", "Пристрої", "Geräte", "Urządzenia"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                 }
                 Box(
                     modifier = Modifier
@@ -2232,7 +2387,7 @@ fun LorDevicesScreen(
                         .clickable { showQrMenu = !showQrMenu },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.QrCode2, contentDescription = "QR-вход", tint = colors.onSurface)
+                    Icon(Icons.Filled.QrCode2, contentDescription = lText("QR-вход", "QR Sign-In", "QR-вхід", "QR-Anmeldung", "Logowanie QR"), tint = colors.onSurface)
                 }
             }
 
@@ -2274,7 +2429,7 @@ fun LorDevicesScreen(
                                 showQrMenu = false
                                 val opts = ScanOptions().apply {
                                     setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                                    setPrompt("Наведите камеру на QR-код LorMusic")
+                                    setPrompt(lText("Наведите камеру на QR-код LorMusic", "Point your camera at a LorMusic QR code", "Наведіть камеру на QR-код LorMusic", "Richte die Kamera auf einen LorMusic QR-Code", "Skieruj kamerę na kod QR LorMusic"))
                                     setBeepEnabled(false)
                                     setOrientationLocked(false)
                                 }
@@ -2285,7 +2440,7 @@ fun LorDevicesScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(Icons.Filled.QrCodeScanner, null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                        Text("Сканировать QR-код", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.onSurface)
+                        Text(com.lormusic.app.model.betaText("Сканировать QR-код", "Scan QR code", "Сканувати QR-код", "QR-Code scannen", "Skanuj kod QR"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.onSurface)
                     }
                     HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.25f), modifier = Modifier.padding(horizontal = 14.dp))
                     Row(
@@ -2300,7 +2455,7 @@ fun LorDevicesScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(Icons.Filled.QrCode2, null, tint = colors.onSurface, modifier = Modifier.size(20.dp))
-                        Text("Показать QR-код", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.onSurface)
+                        Text(com.lormusic.app.model.betaText("Показать QR-код", "Show QR code", "Показати QR-код", "QR-Code anzeigen", "Pokaż kod QR"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.onSurface)
                     }
                 }
             }
@@ -2324,10 +2479,12 @@ fun LorPublicProfileScreen(
     val colors = MaterialTheme.colorScheme
     val haze = remember { HazeState() }
     var user by remember(userId) { mutableStateOf<com.lormusic.app.data.LorPublicUser?>(null) }
+    var userPublicPlaylists by remember(userId) { mutableStateOf<List<com.lormusic.app.data.LorPublicPlaylist>>(emptyList()) }
     var loading by remember(userId) { mutableStateOf(true) }
     LaunchedEffect(userId) {
         loading = true
         user = LorAccountManager.fetchPublicUser(userId)
+        userPublicPlaylists = LorAccountManager.fetchPublicPlaylists(ownerId = userId)
         loading = false
     }
 
@@ -2338,7 +2495,13 @@ fun LorPublicProfileScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(colors.background)
+                    .background(
+                        com.lormusic.app.ui.components.profileBackgroundBrush(
+                            user?.profileBgStart.orEmpty(),
+                            user?.profileBgEnd.orEmpty(),
+                            colors.background
+                        )
+                    )
                     .hazeSource(haze)
                     .navigationBarsPadding()
                     .verticalScroll(rememberScrollState())
@@ -2352,7 +2515,7 @@ fun LorPublicProfileScreen(
                     }
                 } else if (user == null) {
                     Text(
-                        "Профиль не найден",
+                        lText("Профиль не найден", "Profile not found", "Профіль не знайдено", "Profil nicht gefunden", "Nie znaleziono profilu"),
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 48.dp)
                     )
@@ -2454,7 +2617,7 @@ fun LorPublicProfileScreen(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "О себе",
+                                    text = com.lormusic.app.model.betaText("О себе", "About", "Про себе", "Über mich", "O mnie"),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = colors.onSurfaceVariant,
                                     fontWeight = FontWeight.SemiBold
@@ -2478,7 +2641,7 @@ fun LorPublicProfileScreen(
                                 .clickable {
                                     val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                     cm.setPrimaryClip(android.content.ClipData.newPlainText("LorMusic ID", "#${u.publicId}"))
-                                    android.widget.Toast.makeText(context, "ID #${u.publicId} скопирован", android.widget.Toast.LENGTH_SHORT).show()
+                                    android.widget.Toast.makeText(context, lText("ID #${u.publicId} скопирован", "ID #${u.publicId} copied", "ID #${u.publicId} скопійовано", "ID #${u.publicId} kopiert", "Skopiowano ID #${u.publicId}"), android.widget.Toast.LENGTH_SHORT).show()
                                 }
                         ) {
                             Row(
@@ -2488,7 +2651,7 @@ fun LorPublicProfileScreen(
                             ) {
                                 Column {
                                     Text(
-                                        text = "Уникальный ID",
+                                        text = com.lormusic.app.model.betaText("Уникальный ID", "Unique ID", "Унікальний ID", "Eindeutige ID", "Unikalne ID"),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = colors.onSurfaceVariant,
                                         fontWeight = FontWeight.SemiBold
@@ -2501,6 +2664,82 @@ fun LorPublicProfileScreen(
                                     )
                                 }
                                 Icon(Icons.Filled.ContentCopy, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+
+                    if (userPublicPlaylists.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(24.dp),
+                            color = colors.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = "${com.lormusic.app.model.betaText("Публичные плейлисты", "Public playlists", "Публічні плейлисти", "Öffentliche Playlists", "Publiczne playlisty")} (${userPublicPlaylists.size})",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.onSurfaceVariant,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                userPublicPlaylists.forEach { pl ->
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = colors.surfaceContainerHigh,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .clickable {
+                                                pl.tracks.firstOrNull()?.let { first ->
+                                                    onPlayFavTrack(
+                                                        com.lormusic.app.data.LorFavTrack(
+                                                            id = first.id,
+                                                            title = first.title,
+                                                            artist = first.artist,
+                                                            album = first.album,
+                                                            durationMs = first.durationMs,
+                                                            uri = first.uri,
+                                                            albumArtUri = first.albumArtUri,
+                                                            isRemoteYt = first.isRemoteYt,
+                                                            isRemoteSc = first.isRemoteSc
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            if (pl.coverUrl.isNotBlank()) {
+                                                RemoteUrlImage(
+                                                    url = pl.coverUrl,
+                                                    contentDescription = pl.name,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+                                                )
+                                            } else {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(44.dp)
+                                                        .clip(RoundedCornerShape(12.dp))
+                                                        .background(colors.primaryContainer),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(Icons.Filled.QueueMusic, null, tint = colors.onPrimaryContainer)
+                                                }
+                                            }
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(pl.name, fontWeight = FontWeight.SemiBold, maxLines = 1, color = colors.onSurface)
+                                                Text(lText("${pl.trackCount} треков", "${pl.trackCount} tracks", "${pl.trackCount} треків", "${pl.trackCount} Titel", "${pl.trackCount} utworów"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                            }
+                                            Icon(Icons.Filled.PlayArrow, null, tint = colors.primary)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -2545,11 +2784,129 @@ fun LorPublicProfileScreen(
                         .padding(horizontal = 22.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Профиль", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                    Text(com.lormusic.app.model.betaText("Профиль", "Profile", "Профіль", "Profil", "Profil"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                 }
                 Spacer(Modifier.size(46.dp))
             }
         }
     }
     }
+}
+
+@Composable
+fun LorUserSearchDialog(
+    onOpenUser: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<com.lormusic.app.data.LorPublicUser>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
+
+    LaunchedEffect(query) {
+        val q = query.trim().removePrefix("@")
+        if (q.length < 2) {
+            results = emptyList()
+            searching = false
+            return@LaunchedEffect
+        }
+        searching = true
+        kotlinx.coroutines.delay(260)
+        results = LorAccountManager.searchUsers(q)
+        searching = false
+    }
+
+    com.lormusic.app.ui.components.BlurredAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(com.lormusic.app.model.betaText("Поиск пользователей", "Search users", "Пошук користувачів", "Benutzer suchen", "Szukaj użytkowników"), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(com.lormusic.app.model.betaText("@username, ник или #ID", "@username, nickname or #ID", "@username, нік або #ID", "@username, Spitzname oder #ID", "@username, nick lub #ID")) },
+                    singleLine = true,
+                    leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (searching) {
+                    Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    }
+                } else if (query.trim().removePrefix("@").length >= 2 && results.isEmpty()) {
+                    Text(
+                        lText("Пользователи не найдены", "No users found", "Користувачів не знайдено", "Keine Benutzer gefunden", "Nie znaleziono użytkowników"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        results.forEach { u ->
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = colors.surfaceContainerHigh,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable {
+                                        onDismiss()
+                                        onOpenUser(u.id)
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    if (u.avatarUrl.isNotBlank()) {
+                                        RemoteUrlImage(
+                                            url = u.avatarUrl,
+                                            contentDescription = u.displayName,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.size(38.dp).clip(CircleShape)
+                                        )
+                                    } else {
+                                        IdenticonAvatar(identiconId = u.identiconId, size = 38.dp)
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            ColoredNicknameText(
+                                                name = u.displayName,
+                                                colorStart = u.nickColorStart,
+                                                colorEnd = u.nickColorEnd,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            if (u.badges.isNotEmpty()) {
+                                                LorUserBadgesRow(badges = u.badges, compact = true, centered = false, emblemSize = 14.dp)
+                                            }
+                                        }
+                                        Text(
+                                            text = buildString {
+                                                if (u.username.isNotBlank()) append("@${u.username}")
+                                                if (u.publicId > 0) {
+                                                    if (isNotEmpty()) append(" • ")
+                                                    append("#${u.publicId}")
+                                                }
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(com.lormusic.app.model.betaText("Закрыть", "Close", "Закрити", "Schließen", "Zamknij")) }
+        }
+    )
 }

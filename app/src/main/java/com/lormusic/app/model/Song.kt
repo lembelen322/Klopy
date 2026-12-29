@@ -1,5 +1,8 @@
 package com.lormusic.app.model
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class Song(
     val id: String,
     val title: String,
@@ -35,6 +38,7 @@ data class Song(
     }
 }
 
+@Immutable
 data class SongTagOverride(
     val songId: String,
     val title: String,
@@ -47,6 +51,7 @@ data class SongTagOverride(
     val customLyrics: String? = null
 )
 
+@Immutable
 data class TagFixProposal(
     val originalSong: Song,
     val proposedTitle: String,
@@ -60,18 +65,24 @@ data class TagFixProposal(
     val isSelected: Boolean = true
 )
 
+@Immutable
 data class LyricLine(
     val timeStampMs: Long = 0L,
     val content: String = "",
     val isTranslation: Boolean = false,
     val isInstrumental: Boolean = false,
-    val timedSpans: List<LyricSpan> = emptyList()
+    val timedSpans: List<LyricSpan> = emptyList(),
+    val endTimeMs: Long = 0L,
+    val second: Boolean = false,
+    val behind: LyricLine? = null
 )
 
+@Immutable
 data class LyricSpan(val start: Int, val end: Int, val timeMs: Long, val endTimeMs: Long? = null)
 
 const val HIDDEN_TRACKS_PLAYLIST_ID = "sys_hidden_tracks"
 
+@Immutable
 data class Playlist(
     val id: String,
     val name: String,
@@ -128,6 +139,7 @@ enum class AppAccentColor(
     CLAWD_CORAL("Clawd Coral", 0xFFFF8A5C, lightHex = 0xFFFFC4A8, deepHex = 0xFF7C3319),
     GREY_CAT("Grey Cat", 0xFF8EA0BF, lightHex = 0xFFC3CFE4, deepHex = 0xFF3A4660),
     GREEN_EYES("Green Eyes", 0xFF8FB35A, lightHex = 0xFFC6E09A, deepHex = 0xFF3E5424),
+    IOS_BLUE("iOS Blue", 0xFF0A84FF, lightHex = 0xFF64B5FF, deepHex = 0xFF0A3D73),
     PIXEL_BLUE("Pixel Blue", 0xFF6489D8),
     SOFT_LAVENDER("Soft Lavender", 0xFFA18BD4),
     SAGE_GREEN("Sage Green", 0xFF719B83),
@@ -162,7 +174,8 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
     CALICO("Трёхцветный кот", "Кот, у которого глаза больше, чем планы", "com.lormusic.app.MainActivityAliasCalico"),
     SHOCKED("Кот в шоке", "Кот, который увидел код от ИИ", "com.lormusic.app.MainActivityAliasShocked"),
     SERNOST("Серность", "Серость, но золотая", "com.lormusic.app.MainActivityAliasSernost"),
-    COMMON("Кот обыкновенный", "Самый обыкновенный кот. Ничего особенного", "com.lormusic.app.MainActivityAliasCommon");
+    COMMON("Кот обыкновенный", "Самый обыкновенный кот. Ничего особенного", "com.lormusic.app.MainActivityAliasCommon"),
+    IOS_TEST("iOS (тест)", "Тестовая иконка Клопы в стиле iOS", "com.lormusic.app.MainActivityAliasIosTest");
 
     fun getDisplayName(strings: AppStrings): String = when (this) {
         REGULAR -> when (strings) {
@@ -222,6 +235,7 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
             StringsPl -> "Zwykły kot"
             else -> label
         }
+        IOS_TEST -> label
     }
 
     fun getDisplaySubtitle(strings: AppStrings): String = when (this) {
@@ -288,6 +302,7 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
             StringsPl -> "Najzwyklejszy kot. Nic szczególnego"
             else -> subtitle
         }
+        IOS_TEST -> subtitle
     }
 }
 

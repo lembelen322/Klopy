@@ -147,12 +147,40 @@ fun BackupDialogs(onExport: () -> String, onImport: (String) -> Boolean, onDismi
                             modifier = Modifier.padding(vertical = 4.dp),
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                         )
+                        val cloudSavedMsg = com.lormusic.app.model.betaText(
+                            "Настройки сохранены в облако LorMusic",
+                            "Settings saved to LorMusic Cloud",
+                            "Налаштування збережено в хмару LorMusic",
+                            "Einstellungen in der LorMusic-Cloud gespeichert",
+                            "Ustawienia zapisane w chmurze LorMusic"
+                        )
+                        val cloudSaveErrMsg = com.lormusic.app.model.betaText(
+                            "Не удалось сохранить в облако",
+                            "Failed to save to cloud",
+                            "Не вдалося зберегти в хмару",
+                            "Speichern in der Cloud fehlgeschlagen",
+                            "Nie udało się zapisać w chmurze"
+                        )
+                        val cloudRestoredMsg = com.lormusic.app.model.betaText(
+                            "Настройки восстановлены из облака",
+                            "Settings restored from cloud",
+                            "Налаштування відновлено з хмари",
+                            "Einstellungen aus der Cloud wiederhergestellt",
+                            "Ustawienia przywrócone z chmury"
+                        )
+                        val cloudNotFoundMsg = com.lormusic.app.model.betaText(
+                            "Резервная копия в облаке не найдена",
+                            "Cloud backup not found",
+                            "Резервну копію в хмарі не знайдено",
+                            "Cloud-Backup nicht gefunden",
+                            "Nie znaleziono kopii zapasowej w chmurze"
+                        )
                         FilledTonalButton(
                             onClick = {
                                 scope.launch {
                                     busy = true
                                     val ok = com.lormusic.app.data.LorCloudSync.pushSettingsBackup(context)
-                                    message = if (ok) "Настройки сохранены в облако LorMusic" else "Не удалось сохранить в облако"
+                                    message = if (ok) cloudSavedMsg else cloudSaveErrMsg
                                     busy = false
                                 }
                             },
@@ -166,14 +194,14 @@ fun BackupDialogs(onExport: () -> String, onImport: (String) -> Boolean, onDismi
                         ) {
                             Icon(Icons.Filled.CloudUpload, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Сохранить в облако")
+                            Text(com.lormusic.app.model.betaText("Сохранить в облако", "Save to Cloud", "Зберегти в хмару", "In Cloud speichern", "Zapisz w chmurze"))
                         }
                         FilledTonalButton(
                             onClick = {
                                 scope.launch {
                                     busy = true
                                     val ok = com.lormusic.app.data.LorCloudSync.pullSettingsBackup(context)
-                                    message = if (ok) "Настройки восстановлены из облака" else "Резервная копия в облаке не найдена"
+                                    message = if (ok) cloudRestoredMsg else cloudNotFoundMsg
                                     busy = false
                                 }
                             },
@@ -187,7 +215,7 @@ fun BackupDialogs(onExport: () -> String, onImport: (String) -> Boolean, onDismi
                         ) {
                             Icon(Icons.Filled.CloudDownload, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Восстановить из облака")
+                            Text(com.lormusic.app.model.betaText("Восстановить из облака", "Restore from Cloud", "Відновити з хмари", "Aus Cloud wiederherstellen", "Przywróć z chmury"))
                         }
                     }
                 }

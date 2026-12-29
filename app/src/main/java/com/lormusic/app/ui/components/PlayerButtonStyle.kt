@@ -155,53 +155,55 @@ fun PlayerButtonStylePreviewCard(
         color = colors.surfaceContainerLow,
         border = BorderStroke(
             width = if (selected) 2.dp else 1.dp,
-            color = if (selected) colors.onSurface else colors.outlineVariant.copy(alpha = 0.45f)
+            color = if (selected) colors.primary else colors.outlineVariant
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 5.dp)
+            .padding(horizontal = 12.dp, vertical = 3.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onSurface
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(6.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (isIos) {
-                        IosSkipPreviousIcon(tint = colors.onSurface, modifier = Modifier.size(28.dp))
+                        IosSkipPreviousIcon(tint = colors.onSurface, modifier = Modifier.size(22.dp))
                     } else {
-                        Icon(Icons.Filled.SkipPrevious, null, tint = colors.onSurface, modifier = Modifier.size(28.dp))
+                        Icon(Icons.Filled.SkipPrevious, null, tint = colors.onSurface, modifier = Modifier.size(24.dp))
                     }
                     Surface(
                         shape = CircleShape,
-                        color = colors.onSurface.copy(alpha = 0.88f),
-                        modifier = Modifier.size(44.dp)
+                        color = colors.primary,
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.Pause, null, tint = colors.surface, modifier = Modifier.size(24.dp))
+                            Icon(Icons.Filled.Pause, null, tint = colors.onPrimary, modifier = Modifier.size(19.dp))
                         }
                     }
                     if (isIos) {
-                        IosSkipNextIcon(tint = colors.onSurface, modifier = Modifier.size(28.dp))
+                        IosSkipNextIcon(tint = colors.onSurface, modifier = Modifier.size(22.dp))
                     } else {
-                        Icon(Icons.Filled.SkipNext, null, tint = colors.onSurface, modifier = Modifier.size(28.dp))
+                        Icon(Icons.Filled.SkipNext, null, tint = colors.onSurface, modifier = Modifier.size(24.dp))
                     }
                 }
             }
-            RadioButton(selected = selected, onClick = onClick)
+            RadioButton(
+                selected = selected,
+                onClick = null,
+                modifier = Modifier.padding(start = 12.dp)
+            )
         }
     }
 }

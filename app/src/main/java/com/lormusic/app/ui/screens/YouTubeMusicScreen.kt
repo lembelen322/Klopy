@@ -132,6 +132,7 @@ fun YouTubeMusicScreen(
     onDeletePlaylist: (String) -> Unit,
     onSongMoreClick: (Song) -> Unit,
     onOpenLorProfile: () -> Unit = {},
+    onOpenUserProfile: (String) -> Unit = {},
     onSwitchToLocal: () -> Unit
 ) {
     val strings = LocalStrings.current
@@ -222,6 +223,7 @@ fun YouTubeMusicScreen(
                             .distinctBy { it.id }
                             .filter { favoriteIds.contains(it.id) },
                         savedYtSongs = savedYtSongs,
+                        seedSongs = (recentlyPlayed + recommendations + savedYtSongs).distinctBy { it.id },
                         downloadingSongIds = downloadingSongIds,
                         currentSong = currentSong,
                         isPlaying = isPlaying,
@@ -236,6 +238,21 @@ fun YouTubeMusicScreen(
                         onCreatePlaylist = onCreatePlaylist,
                         onDeletePlaylist = onDeletePlaylist,
                         onSongMoreClick = onSongMoreClick
+                    )
+
+                    YtMusicTab.PUBLIC_PLAYLISTS -> YtPublicPlaylistsTab(
+                        currentSong = currentSong,
+                        isPlaying = isPlaying,
+                        favoriteIds = favoriteIds,
+                        downloadingSongIds = downloadingSongIds,
+                        hazeState = hazeState,
+                        enableBlur = enableBlur,
+                        useLiquidGlass = useLiquidGlass,
+                        onPlayQueue = onPlayQueue,
+                        onToggleFavorite = onToggleFavorite,
+                        onDownloadSong = onDownloadSongWithTags,
+                        onSongMoreClick = onSongMoreClick,
+                        onOpenUserProfile = onOpenUserProfile
                     )
 
                     YtMusicTab.MY_WAVE -> YtMyWaveTab(
@@ -937,20 +954,12 @@ private fun YtSignInRequiredGate(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White,
-                            modifier = Modifier.size(26.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Filled.GraphicEq,
-                                    contentDescription = "LorMusic",
-                                    tint = Color(0xFF111111),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
+                        Icon(
+                            painter = androidx.compose.ui.res.painterResource(com.lormusic.app.R.drawable.ic_notification_lormusic),
+                            contentDescription = "LorMusic",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp)
+                        )
                         Text(
                             text = "LorMusic",
                             style = MaterialTheme.typography.titleSmall,
@@ -986,20 +995,12 @@ private fun YtSignInRequiredGate(
                         IosBackChevron(
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White,
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Filled.GraphicEq,
-                                    contentDescription = "LorMusic",
-                                    tint = Color(0xFF111111),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
+                        Icon(
+                            painter = androidx.compose.ui.res.painterResource(com.lormusic.app.R.drawable.ic_notification_lormusic),
+                            contentDescription = "LorMusic",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
             }
@@ -1494,20 +1495,12 @@ private fun YtHomeTab(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White,
-                                modifier = Modifier.size(26.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Filled.GraphicEq,
-                                        contentDescription = "LorMusic",
-                                        tint = Color(0xFF111111),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
+                            Icon(
+                                painter = androidx.compose.ui.res.painterResource(com.lormusic.app.R.drawable.ic_notification_lormusic),
+                                contentDescription = "LorMusic",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(22.dp)
+                            )
                             Text(
                                 text = "LorMusic",
                                 style = MaterialTheme.typography.titleSmall,
@@ -1588,20 +1581,12 @@ private fun YtHomeTab(
                             IosBackChevron(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White,
-                                modifier = Modifier.size(28.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Filled.GraphicEq,
-                                        contentDescription = "LorMusic",
-                                        tint = Color(0xFF111111),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
+                            Icon(
+                                painter = androidx.compose.ui.res.painterResource(com.lormusic.app.R.drawable.ic_notification_lormusic),
+                                contentDescription = "LorMusic",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
                     }
 
@@ -1821,6 +1806,7 @@ private fun YtLibrariesTab(
     playlists: List<Playlist>,
     favoriteSongs: List<Song>,
     savedYtSongs: List<Song>,
+    seedSongs: List<Song> = emptyList(),
     downloadingSongIds: Set<String>,
     currentSong: Song?,
     isPlaying: Boolean,
@@ -1837,6 +1823,7 @@ private fun YtLibrariesTab(
     onSongMoreClick: (Song) -> Unit
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
+    var showCraftDialog by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
     val strings = LocalStrings.current
     var selectedPlaylist by remember { mutableStateOf<Playlist?>(null) }
@@ -2133,13 +2120,14 @@ private fun YtLibrariesTab(
                         Spacer(Modifier.width(54.dp))
                     }
                 } else {
+                    Spacer(Modifier.size(46.dp))
+                    Spacer(Modifier.weight(1f))
                     Box(
                         modifier = Modifier
-                            .weight(1f)
                             .height(46.dp)
                             .clip(RoundedCornerShape(23.dp))
                             .then(if (LocalExpressiveServiceStyle.current) Modifier.background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(23.dp)) else bubbleModifier(RoundedCornerShape(23.dp)))
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = 20.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(
@@ -2161,7 +2149,7 @@ private fun YtLibrariesTab(
                         }
                     }
 
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.weight(1f))
 
                     Box(Modifier.size(46.dp)
                         .then(if (LocalExpressiveServiceStyle.current) Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape) else bubbleModifier(CircleShape))
@@ -2189,18 +2177,75 @@ private fun YtLibrariesTab(
                 }
             }
         ) {
-            BasicTextField(value = newPlaylistName, onValueChange = { newPlaylistName = it }, singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(horizontal = 12.dp, vertical = 10.dp),
-                decorationBox = { inner ->
-                    Box {
-                        if (newPlaylistName.isEmpty()) Text(strings.playlistNameLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        inner()
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BasicTextField(value = newPlaylistName, onValueChange = { newPlaylistName = it }, singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(horizontal = 12.dp, vertical = 10.dp),
+                    decorationBox = { inner ->
+                        Box {
+                            if (newPlaylistName.isEmpty()) Text(strings.playlistNameLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            inner()
+                        }
+                    })
+                Surface(
+                    onClick = {
+                        showCreateDialog = false
+                        showCraftDialog = true
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = com.lormusic.app.model.betaText(
+                                    "Скрафтить плейлист (25 треков)",
+                                    "Craft playlist (25 tracks)",
+                                    "Скрафтити плейлист (25 треків)",
+                                    "Playlist erstellen (25 Titel)",
+                                    "Stwórz playlistę (25 utworów)"
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = com.lormusic.app.model.betaText(
+                                    "На основе твоих рекомендаций",
+                                    "Based on your recommendations",
+                                    "На основі твоїх рекомендацій",
+                                    "Basierend auf deinen Empfehlungen",
+                                    "Na podstawie Twoich rekomendacji"
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                            )
+                        }
                     }
-                })
+                }
+            }
         }
+    }
+
+    if (showCraftDialog) {
+        CraftPlaylistProgressDialog(
+            seedSongs = seedSongs,
+            onCrafted = { name, craftedSongs ->
+                showCraftDialog = false
+                if (craftedSongs.isNotEmpty()) {
+                    onCreatePlaylist(name, craftedSongs)
+                }
+            },
+            onDismiss = { showCraftDialog = false }
+        )
     }
 }
 
@@ -2849,7 +2894,7 @@ private fun YtSearchTab(
 }
 
 @Composable
-private fun YtSongRowWithDownload(
+internal fun YtSongRowWithDownload(
     song: Song,
     isCurrentSong: Boolean,
     isPlaying: Boolean,

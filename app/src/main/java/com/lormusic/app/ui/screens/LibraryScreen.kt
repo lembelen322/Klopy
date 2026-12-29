@@ -111,7 +111,7 @@ fun LibraryScreen(
     onExportBackup: () -> Unit = {},
     onOpenLorraine: (Rect?) -> Unit = {},
     onOpenTagFix: () -> Unit,
-    onOpenYtMusic: () -> Unit = {},
+    onOpenYtMusic: (Rect?) -> Unit = {},
     onOpenSoundCloud: () -> Unit = {},
     onPlayQueue: (List<Song>, Int, Boolean, PlaybackContext?) -> Unit = { _, _, _, _ -> },
     onToggleFavorite: (Song) -> Unit,
@@ -628,12 +628,14 @@ fun LibraryScreen(
                 @Composable
                 fun ServiceButtons() {
                     val shape = RoundedCornerShape(22.dp)
+                    var serviceBtnBounds by remember { mutableStateOf<Rect?>(null) }
                     Row(
                         Modifier
                             .height(36.dp)
+                            .onGloballyPositioned { serviceBtnBounds = it.boundsInRoot() }
                             .then(bubbleModifier(shape))
                             .clip(shape)
-                            .clickable(onClick = onOpenYtMusic)
+                            .clickable { onOpenYtMusic(serviceBtnBounds) }
                             .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(7.dp)

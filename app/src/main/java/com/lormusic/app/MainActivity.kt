@@ -22,11 +22,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -72,6 +71,7 @@ import com.lormusic.app.ui.theme.LorMusicTheme
 import com.lormusic.app.viewmodel.PlayerViewModel
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
@@ -196,6 +196,8 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
     com.lormusic.app.ui.components.PlayerBetaPreferences()
     var showLorraine by rememberSaveable { mutableStateOf(false) }
     var lorraineButton by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var ytMusicButton by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var catalogBackProgress by remember { mutableFloatStateOf(0f) }
     var showUpdaterPreview by rememberSaveable { mutableStateOf(false) }
     var replayOnboardingPreview by rememberSaveable { mutableStateOf(false) }
     var showV110Welcome by remember { mutableStateOf(com.lormusic.app.data.LorAccountManager.shouldShowV110Welcome(context)) }
@@ -205,6 +207,7 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
     var publicProfileUserId by remember { mutableStateOf<String?>(null) }
     val accountSyncScope = rememberCoroutineScope()
     val lorraineWindow = com.lormusic.app.ui.components.rememberLiquidWindowState(showLorraine)
+    val profileEditorWindow = com.lormusic.app.ui.components.rememberLiquidWindowState(showProfileEditor)
     val updatePreviewWindow = com.lormusic.app.ui.components.rememberLiquidWindowState(showUpdaterPreview)
     var systemDocument by rememberSaveable { mutableStateOf<com.lormusic.app.ui.components.SystemDocument?>(null) }
     var restoreSystemCategory by rememberSaveable { mutableStateOf(false) }
@@ -289,25 +292,10 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
     var lastBackPressTime by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
 
     var backProgress by remember { mutableFloatStateOf(0f) }
-    // gesture progress for leaving the online catalog: the opening animation played backwards
-    var catalogBack by remember { mutableFloatStateOf(0f) }
-    var catalogCommitted by remember { mutableStateOf(false) }
     var playlistBackdropKey by remember { mutableStateOf<String?>(null) }
     val selectedArtist = playerViewModel.selectedArtistProfile.value
 
-    BackHandler(previewOverride = { progress ->
-        val leavingCatalog = selectedArtist == null &&
-            ((isSoundCloudMode && activeScTab == ScTab.HOME) || (isYtMusicMode && activeYtTab == YtMusicTab.HOME))
-        if (progress == 0f) {
-            catalogBack = 0f
-            backProgress = 0f
-        } else if (leavingCatalog) {
-            catalogBack = progress
-            if (progress > 1.01f) catalogCommitted = true
-        } else {
-            backProgress = progress
-        }
-    }, enabled = (selectedArtist != null || isYtMusicMode || isSoundCloudMode) && !showNowPlaying) {
+    BackHandler(previewOverride = { backProgress = it }, enabled = (selectedArtist != null || isYtMusicMode || isSoundCloudMode) && !showNowPlaying) {
         if (selectedArtist != null) {
             playerViewModel.closeArtistProfile()
         } else if (isSoundCloudMode) {
@@ -381,6 +369,8 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
     val dialogOverlayHost = remember { com.lormusic.app.ui.components.DialogOverlayHost() }
 
     com.lormusic.app.ui.components.ModernGlassProviders(sourceKey=appBackdrop) {
+    SideEffect { com.lormusic.app.model.activeAppStrings = currentStrings }
+    com.lormusic.app.model.activeAppStrings = currentStrings
     CompositionLocalProvider(
         com.lormusic.app.ui.components.LocalNewYearMode provides newYearMode,
         com.lormusic.app.ui.components.LocalSnowMode provides snowMode,
@@ -426,431 +416,453 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                         isSoundCloudMode -> 2
                         else -> 0
                     }
-                    LaunchedEffect(topLevelMode) {
-                        kotlinx.coroutines.delay(600)
-                        catalogCommitted = false
+                    androidx.activity.compose.PredictiveBackHandler(
+                        enabled = isYtMusicMode && activeYtTab == YtMusicTab.HOME && !showProfileEditor && !showAccountAuthModal && publicProfileUserId == null
+                    ) { progressFlow ->
+                        try {
+                            progressFlow.collect { ev ->
+                                catalogBackProgress = ev.progress.coerceIn(0f, 1f)
+                            }
+                            catalogBackProgress = 0f
+                            playerViewModel.exitYtMusicMode()
+                            selectedTab = LorTab.LIBRARY
+                        } catch (_: kotlinx.coroutines.CancellationException) {
+                            catalogBackProgress = 0f
+                        }
+                    }
+                    val screenCfg = androidx.compose.ui.platform.LocalConfiguration.current
+                    val screenWPx = with(bottomDensity) { screenCfg.screenWidthDp.dp.toPx().coerceAtLeast(1f) }
+                    val screenHPx = with(bottomDensity) { screenCfg.screenHeightDp.dp.toPx().coerceAtLeast(1f) }
+                    val catalogOrigin = remember(ytMusicButton, screenWPx, screenHPx) {
+                        val b = ytMusicButton
+                        if (b != null) {
+                            androidx.compose.ui.graphics.TransformOrigin(
+                                (b.center.x / screenWPx).coerceIn(0.08f, 0.92f),
+                                (b.center.y / screenHPx).coerceIn(0.04f, 0.45f)
+                            )
+                        } else {
+                            androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.08f)
+                        }
                     }
                     AnimatedContent(
                         targetState = topLevelMode,
                         transitionSpec = {
-                            val top = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.08f)
-                            val unfold = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.76f, stiffness = 190f)
+                            val expandSpec = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.84f, stiffness = 260f)
                             if (targetState == 1 || targetState == 2) {
-                                (fadeIn(tween(300)) +
-                                    scaleIn(initialScale = 0.72f, transformOrigin = top, animationSpec = unfold) +
-                                    androidx.compose.animation.slideInVertically(animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 190f)) { -it / 12 })
-                                    .togetherWith(fadeOut(tween(300)) + scaleOut(targetScale = 1.08f, animationSpec = tween(420)))
-                            } else if (catalogCommitted) {
-                                // the finger has already played the closing animation
-                                (fadeIn(tween(260)) + scaleIn(initialScale = 1.06f, animationSpec = tween(300)))
-                                    .togetherWith(fadeOut(androidx.compose.animation.core.snap()))
+                                (fadeIn(tween(240)) +
+                                    scaleIn(initialScale = 0.22f, transformOrigin = catalogOrigin, animationSpec = expandSpec))
+                                    .togetherWith(fadeOut(tween(200)) + scaleOut(targetScale = 1.04f, animationSpec = tween(260)))
                             } else {
-                                (fadeIn(tween(300)) + scaleIn(initialScale = 1.08f, animationSpec = tween(420)))
-                                    .togetherWith(fadeOut(tween(300)) +
-                                        scaleOut(targetScale = 0.72f, transformOrigin = top, animationSpec = tween(380)) +
-                                        androidx.compose.animation.slideOutVertically(animationSpec = tween(380)) { -it / 12 })
+                                (fadeIn(tween(220)) + scaleIn(initialScale = 1.04f, animationSpec = tween(260)))
+                                    .togetherWith(
+                                        fadeOut(tween(220)) +
+                                            scaleOut(targetScale = 0.22f, transformOrigin = catalogOrigin, animationSpec = tween(280))
+                                    )
                             }
                         },
                         modifier = Modifier.fillMaxSize(),
                         label = "modeSwitchTransition"
                     ) { mode ->
-                        val corner by transition.animateDp(transitionSpec = { tween(420) }, label = "catalogCorner") {
-                            if (it == androidx.compose.animation.EnterExitState.Visible) 0.dp else 44.dp
+                        val catalogCorner by transition.animateDp(transitionSpec = { tween(320) }, label = "catalogCorner") {
+                            if (it == androidx.compose.animation.EnterExitState.Visible) 0.dp else 40.dp
                         }
-                        val tilt by transition.animateFloat(
-                            transitionSpec = { androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 180f) },
-                            label = "catalogTilt"
-                        ) { if (it == androidx.compose.animation.EnterExitState.Visible) 0f else 16f }
-                        val isCatalog = mode == 1 || mode == 2
+                        val isCatalogMode = mode == 1 || mode == 2
                         Box(
-                            Modifier.fillMaxSize().graphicsLayer {
-                                if (isCatalog) {
-                                    val p = catalogBack
-                                    val e = if (p <= 1f) p * 0.6f else 0.6f + (p - 1f) * 0.4f
-                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.08f)
-                                    scaleX = 1f - 0.28f * e
-                                    scaleY = 1f - 0.28f * e
-                                    translationY = -size.height / 12f * e
-                                    alpha = (1f - e).coerceIn(0f, 1f)
-                                    rotationX = tilt + 16f * e
-                                    cameraDistance = 14f * density
-                                    val radius = maxOf(corner.toPx(), 44.dp.toPx() * minOf(1f, e * 3f))
-                                    shape = RoundedCornerShape(radius.coerceAtLeast(0f))
-                                    clip = radius > 0.5f
+                            modifier = Modifier.fillMaxSize().graphicsLayer {
+                                if (isCatalogMode) {
+                                    val p = catalogBackProgress
+                                    if (p > 0.005f) {
+                                        transformOrigin = catalogOrigin
+                                        val s = (1f - 0.65f * p).coerceAtLeast(0.22f)
+                                        scaleX = s
+                                        scaleY = s
+                                        alpha = (1f - 0.45f * p).coerceIn(0.2f, 1f)
+                                        shape = RoundedCornerShape((42f * p).dp)
+                                        clip = true
+                                    } else if (catalogCorner.value > 0.5f) {
+                                        shape = RoundedCornerShape(catalogCorner)
+                                        clip = true
+                                    }
                                 }
                             }
                         ) {
-                            when (mode) {
-                                1 -> {
-                                    YouTubeMusicScreen(
-                                        expressiveHeader = playerViewModel.expressiveHeader.value,
-                                        activeTab = activeYtTab,
-                                        recentlyPlayed = playerViewModel.getRecentlyPlayedSongs(),
-                                        recommendations = ytRecommendations,
-                                        radioMixes = ytRadioMixes,
-                                        myWaveSongs = ytMyWaveSongs,
-                                        searchResults = ytSearchResults,
-                                        isLoadingFeed = isLoadingYtFeed,
-                                        isSearching = isSearchingYt,
-                                        downloadingSongIds = downloadingSongIds,
-                                        currentSong = currentSong,
-                                        isPlaying = isPlaying,
-                                        shuffleOn = shuffleOn,
-                                        favoriteIds = (playerViewModel.ytFavoriteIds.value + playerViewModel.scFavoriteIds.value),
-                                        playlists = playlists,
-                                        savedYtSongs = (savedYtSongs + playerViewModel.savedScSongs.value).distinctBy { it.id },
-                                        googleAccount = googleAccount,
-                                        hazeState = hazeState,
-                                        enableBlur = effectiveEnableBlur,
-                                        useLiquidGlass = effectiveUseLiquidGlass,
-                                        betaSeparateHeaderBubbles = playerViewModel.betaSeparateHeaderBubbles.value,
-                                        useMyWaveCoverGradient = playerViewModel.useMyWaveCoverGradient.value,
-                                        recentsViewMode = playerViewModel.recentsViewMode.value,
-                                        onToggleRecentsViewMode = playerViewModel::setRecentsViewMode,
-                                        onSelectTab = playerViewModel::selectYtTab,
-                                        onPlayQueue = { list, idx, shuffle, ctx ->
-                                            playerViewModel.setQueueAndPlay(list, idx, shuffle, ctx)
-                                        },
-                                        onTogglePlay = playerViewModel::togglePlayPause,
-                                        onToggleFavorite = playerViewModel::toggleFavorite,
-                                        onDownloadSongWithTags = playerViewModel::downloadYtSongWithTags,
-                                        onSearchQuery = playerViewModel::searchYtMusic,
-                                        onRefreshFeed = playerViewModel::refreshYtHomeFeed,
-                                        onRefreshMyWave = playerViewModel::refreshYtMyWave,
-                                        onSignInNativeAccount = { name, email -> playerViewModel.setGoogleAccount(name, email) },
-                                        onSignInWithCookie = playerViewModel::signInWithCookie,
-                                        onSignOutGoogle = playerViewModel::signOutGoogle,
-                                        onSyncGoogleLibrary = playerViewModel::syncGoogleLibrary,
-                                        onCreatePlaylist = playerViewModel::createPlaylist,
-                                        onDeletePlaylist = playerViewModel::deletePlaylist,
-                                        onSongMoreClick = { songForActionsSheet = it },
-                                        onOpenLorProfile = {
-                                            if (com.lormusic.app.data.LorAccountManager.isLoggedIn) {
-                                                showProfileEditor = true
-                                            } else {
-                                                showAccountAuthModal = true
-                                            }
-                                        },
-                                        onSwitchToLocal = {
-                                            playerViewModel.exitYtMusicMode()
-                                            selectedTab = LorTab.LIBRARY
+                        when (mode) {
+                            1 -> {
+                                YouTubeMusicScreen(
+                                    expressiveHeader = playerViewModel.expressiveHeader.value,
+                                    activeTab = activeYtTab,
+                                    recentlyPlayed = playerViewModel.getRecentlyPlayedSongs(),
+                                    recommendations = ytRecommendations,
+                                    radioMixes = ytRadioMixes,
+                                    myWaveSongs = ytMyWaveSongs,
+                                    searchResults = ytSearchResults,
+                                    isLoadingFeed = isLoadingYtFeed,
+                                    isSearching = isSearchingYt,
+                                    downloadingSongIds = downloadingSongIds,
+                                    currentSong = currentSong,
+                                    isPlaying = isPlaying,
+                                    shuffleOn = shuffleOn,
+                                    favoriteIds = playerViewModel.favoriteIds.value,
+                                    playlists = playlists,
+                                    savedYtSongs = (savedYtSongs + playerViewModel.savedScSongs.value).distinctBy { it.id },
+                                    googleAccount = googleAccount,
+                                    hazeState = hazeState,
+                                    enableBlur = effectiveEnableBlur,
+                                    useLiquidGlass = effectiveUseLiquidGlass,
+                                    betaSeparateHeaderBubbles = playerViewModel.betaSeparateHeaderBubbles.value,
+                                    useMyWaveCoverGradient = playerViewModel.useMyWaveCoverGradient.value,
+                                    recentsViewMode = playerViewModel.recentsViewMode.value,
+                                    onToggleRecentsViewMode = playerViewModel::setRecentsViewMode,
+                                    onSelectTab = playerViewModel::selectYtTab,
+                                    onPlayQueue = { list, idx, shuffle, ctx ->
+                                        playerViewModel.setQueueAndPlay(list, idx, shuffle, ctx)
+                                    },
+                                    onTogglePlay = playerViewModel::togglePlayPause,
+                                    onToggleFavorite = playerViewModel::toggleFavorite,
+                                    onDownloadSongWithTags = playerViewModel::downloadYtSongWithTags,
+                                    onSearchQuery = playerViewModel::searchYtMusic,
+                                    onRefreshFeed = playerViewModel::refreshYtHomeFeed,
+                                    onRefreshMyWave = playerViewModel::refreshYtMyWave,
+                                    onSignInNativeAccount = { name, email -> playerViewModel.setGoogleAccount(name, email) },
+                                    onSignInWithCookie = playerViewModel::signInWithCookie,
+                                    onSignOutGoogle = playerViewModel::signOutGoogle,
+                                    onSyncGoogleLibrary = playerViewModel::syncGoogleLibrary,
+                                    onCreatePlaylist = playerViewModel::createPlaylist,
+                                    onDeletePlaylist = playerViewModel::deletePlaylist,
+                                    onSongMoreClick = { songForActionsSheet = it },
+                                    onOpenLorProfile = {
+                                        if (com.lormusic.app.data.LorAccountManager.isLoggedIn) {
+                                            showProfileEditor = true
+                                        } else {
+                                            showAccountAuthModal = true
                                         }
-                                    )
-                                }
-                                2 -> {
-                                    SoundCloudScreen(
-                                        expressiveHeader = playerViewModel.expressiveHeader.value,
-                                        activeTab = activeScTab,
-                                        onSelectTab = { playerViewModel.selectScTab(it) },
-                                        charts = playerViewModel.soundCloudCharts.value,
-                                        likes = playerViewModel.soundCloudLikes.value,
-                                        searchResults = playerViewModel.soundCloudSearchResults.value,
-                                        savedSongs = playerViewModel.savedScSongs.value,
+                                    },
+                                    onOpenUserProfile = { uid ->
+                                        publicProfileUserId = uid
+                                    },
+                                    onSwitchToLocal = {
+                                        playerViewModel.exitYtMusicMode()
+                                        selectedTab = LorTab.LIBRARY
+                                    }
+                                )
+                            }
+                            2 -> {
+                                SoundCloudScreen(
+                                    expressiveHeader = playerViewModel.expressiveHeader.value,
+                                    activeTab = activeScTab,
+                                    onSelectTab = { playerViewModel.selectScTab(it) },
+                                    charts = playerViewModel.soundCloudCharts.value,
+                                    likes = playerViewModel.soundCloudLikes.value,
+                                    searchResults = playerViewModel.soundCloudSearchResults.value,
+                                    savedSongs = playerViewModel.savedScSongs.value,
+                                    currentSong = currentSong,
+                                    isPlaying = isPlaying,
+                                    shuffleOn = shuffleOn,
+                                    isFavorite = playerViewModel::isFavorite,
+                                    onToggleFavorite = playerViewModel::toggleFavorite,
+                                    onPlayQueue = { list, idx, shuffle, ctx ->
+                                        playerViewModel.setQueueAndPlay(list, idx, shuffle, ctx)
+                                    },
+                                    onSearch = playerViewModel::searchSoundCloud,
+                                    onRefreshCharts = playerViewModel::loadSoundCloudCharts,
+                                    profile = playerViewModel.soundCloudProfile.value,
+                                    onSignInSuccess = playerViewModel::onSoundCloudAuthSuccess,
+                                    onSignOut = playerViewModel::signOutSoundCloud,
+                                    playlists = playlists,
+                                    onAddToPlaylist = playerViewModel::addSongToPlaylist,
+                                    onCreateNewPlaylistWithSong = { name, song, isUnified ->
+                                        playerViewModel.createPlaylist(name, listOf(song), isUnified = isUnified)
+                                    },
+                                    onSwitchToLocal = {
+                                        playerViewModel.isSoundCloudMode.value = false
+                                        selectedTab = LorTab.LIBRARY
+                                    },
+                                    isLoadingCharts = playerViewModel.isLoadingSoundCloud.value,
+                                    isSearching = playerViewModel.isSearchingSoundCloud.value,
+                                    hazeState = hazeState,
+                                    enableBlur = effectiveEnableBlur,
+                                    useLiquidGlass = effectiveUseLiquidGlass,
+                                    betaSeparateHeaderBubbles = playerViewModel.betaSeparateHeaderBubbles.value
+                                )
+                            }
+                            3 -> {
+                                val currentArtist = selectedArtist
+                                if (currentArtist != null) {
+                                    val artistData = playerViewModel.currentArtistProfileData.value
+                                    val artistSongs = playerViewModel.getArtistSongs(currentArtist)
+                                    val topTracks = playerViewModel.getArtistTopTracks(currentArtist)
+                                    val albums = playerViewModel.getArtistAlbums(currentArtist)
+                                    val singles = playerViewModel.getArtistSingles(currentArtist)
+
+                                    val effectiveDur = (if (durationMs > 0) durationMs else currentSong?.durationMs ?: 1L).coerceAtLeast(1L)
+                                    val playerProgress = (positionMs.toFloat() / effectiveDur.toFloat()).coerceIn(0f, 1f)
+
+                                    ArtistProfileDialog(
+                                        miniPlayerHazeState = hazeState,
+                                        artistName = currentArtist,
+                                        allArtistSongs = artistSongs,
+                                        topTracks = topTracks,
+                                        albums = albums,
+                                        singlesAndEPs = singles,
                                         currentSong = currentSong,
                                         isPlaying = isPlaying,
                                         shuffleOn = shuffleOn,
                                         isFavorite = playerViewModel::isFavorite,
-                                        onToggleFavorite = playerViewModel::toggleFavorite,
-                                        onPlayQueue = { list, idx, shuffle, ctx ->
-                                            playerViewModel.setQueueAndPlay(list, idx, shuffle, ctx)
-                                        },
-                                        onSearch = playerViewModel::searchSoundCloud,
-                                        onRefreshCharts = playerViewModel::loadSoundCloudCharts,
-                                        profile = playerViewModel.soundCloudProfile.value,
-                                        onSignInSuccess = playerViewModel::onSoundCloudAuthSuccess,
-                                        onSignOut = playerViewModel::signOutSoundCloud,
-                                        playlists = playlists,
-                                        onAddToPlaylist = playerViewModel::addSongToPlaylist,
-                                        onCreateNewPlaylistWithSong = { name, song, isUnified ->
-                                            playerViewModel.createPlaylist(name, listOf(song), isUnified = isUnified)
-                                        },
-                                        onSwitchToLocal = {
-                                            playerViewModel.isSoundCloudMode.value = false
-                                            selectedTab = LorTab.LIBRARY
-                                        },
-                                        isLoadingCharts = playerViewModel.isLoadingSoundCloud.value,
-                                        isSearching = playerViewModel.isSearchingSoundCloud.value,
-                                        hazeState = hazeState,
+                                        progress = playerProgress,
+                                        initialAvatarUrl = artistData?.avatarUrl,
                                         enableBlur = effectiveEnableBlur,
                                         useLiquidGlass = effectiveUseLiquidGlass,
-                                        betaSeparateHeaderBubbles = playerViewModel.betaSeparateHeaderBubbles.value
+                                        onDismiss = playerViewModel::closeArtistProfile,
+                                        onPlaySongAt = { list, idx -> playerViewModel.setQueueAndPlay(list, idx, false) },
+                                        onPlayAll = { list, shuffle -> playerViewModel.setQueueAndPlay(list, 0, shuffle) },
+                                        onToggleFavorite = playerViewModel::toggleFavorite,
+                                        onSongMoreClick = { songForActionsSheet = it },
+                                        onTogglePlay = playerViewModel::togglePlayPause,
+                                        onPrevious = playerViewModel::skipPrevious,
+                                        onNext = playerViewModel::skipNext,
+                                        onOpenPlayer = {
+                                            showNowPlaying = true
+                                        }
                                     )
                                 }
-                                3 -> {
-                                    val currentArtist = selectedArtist
-                                    if (currentArtist != null) {
-                                        val artistData = playerViewModel.currentArtistProfileData.value
-                                        val artistSongs = playerViewModel.getArtistSongs(currentArtist)
-                                        val topTracks = playerViewModel.getArtistTopTracks(currentArtist)
-                                        val albums = playerViewModel.getArtistAlbums(currentArtist)
-                                        val singles = playerViewModel.getArtistSingles(currentArtist)
-
-                                        val effectiveDur = (if (durationMs > 0) durationMs else currentSong?.durationMs ?: 1L).coerceAtLeast(1L)
-                                        val playerProgress = (positionMs.toFloat() / effectiveDur.toFloat()).coerceIn(0f, 1f)
-
-                                        ArtistProfileDialog(
-                                            miniPlayerHazeState = hazeState,
-                                            artistName = currentArtist,
-                                            allArtistSongs = artistSongs,
-                                            topTracks = topTracks,
-                                            albums = albums,
-                                            singlesAndEPs = singles,
+                            }
+                            else -> {
+                                AnimatedContent(
+                                    targetState = selectedTab,
+                                    transitionSpec = {
+                                        val navOrder = playerViewModel.navTabOrder.value
+                                        val forward = navOrder.indexOf(targetState) >= navOrder.indexOf(initialState)
+                                        val enterSlide = slideInHorizontally(
+                                            animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                            initialOffsetX = { if (forward) it / 8 else -it / 8 }
+                                        ) + fadeIn(tween(220))
+                                        val exitSlide = slideOutHorizontally(
+                                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                            targetOffsetX = { if (forward) -it / 8 else it / 8 }
+                                        ) + fadeOut(tween(180))
+                                        enterSlide.togetherWith(exitSlide)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    label = "tabTransition"
+                                ) { tab ->
+                                    when (tab) {
+                                        LorTab.LIBRARY -> LibraryScreen(
+                                            expressiveHeader = playerViewModel.expressiveHeader.value,
+                                            songs = allSongs,
                                             currentSong = currentSong,
                                             isPlaying = isPlaying,
                                             shuffleOn = shuffleOn,
-                                            isFavorite = playerViewModel::isFavorite,
-                                            progress = playerProgress,
-                                            initialAvatarUrl = artistData?.avatarUrl,
+                                            favoriteIds = favoriteIds,
+                                            hiddenSongIds = hiddenSongIds,
+                                            betaTesterJokes = playerViewModel.betaTesterJokes.value,
+                                            hideDemoTracks = hideDemoTracks,
                                             enableBlur = effectiveEnableBlur,
                                             useLiquidGlass = effectiveUseLiquidGlass,
-                                            onDismiss = playerViewModel::closeArtistProfile,
-                                            onPlaySongAt = { list, idx -> playerViewModel.setQueueAndPlay(list, idx, false) },
-                                            onPlayAll = { list, shuffle -> playerViewModel.setQueueAndPlay(list, 0, shuffle) },
+                                            betaExpandingSearch = playerViewModel.betaExpandingSearch.value,
+                                            onCloseExternalSearch = { isBottomLocalSearchActive = false },
+                                            showTopSearchBar = false,
+                                            externalSearchActive = isBottomLocalSearchActive,
+                                            selectedFilter = selectedFilter,
+                                            selectedSort = selectedSort,
+                                            hasStoragePermission = hasStoragePermission,
+                                            isScanningLocal = isScanningLocal,
+                                            hazeState = hazeState,
+                                            onSelectFilter = playerViewModel::setLibraryFilter,
+                                            onSelectSort = playerViewModel::setSortOption,
+                                            onRequestPermissionAndScan = {
+                                                if (hasStoragePermission) {
+                                                    playerViewModel.rescanLocalMusic()
+                                                } else {
+                                                    permissionLauncher.launch(requiredPermission)
+                                                }
+                                            },
+                                            onPlayQueue = { list, idx, shuffle, ctx ->
+                                                playerViewModel.setQueueAndPlay(list, idx, shuffle, ctx)
+                                            },
                                             onToggleFavorite = playerViewModel::toggleFavorite,
                                             onSongMoreClick = { songForActionsSheet = it },
-                                            onTogglePlay = playerViewModel::togglePlayPause,
-                                            onPrevious = playerViewModel::skipPrevious,
-                                            onNext = playerViewModel::skipNext,
-                                            onOpenPlayer = {
-                                                showNowPlaying = true
-                                            }
+                                            onOpenLorraine = { button -> lorraineButton = button; showLorraine = true },
+                                            onOpenTagFix = { showTagFixSheet = true },
+                                            onOpenYtMusic = { btn -> ytMusicButton = btn; playerViewModel.enterYtMusicMode() },
+                                            onOpenSoundCloud = { playerViewModel.enterSoundCloudMode() }
                                         )
-                                    }
-                                }
-                                else -> {
-                                    AnimatedContent(
-                                        targetState = selectedTab,
-                                        transitionSpec = {
-                                            val navOrder = playerViewModel.navTabOrder.value
-                                            val forward = navOrder.indexOf(targetState) >= navOrder.indexOf(initialState)
-                                            val enterSlide = slideInHorizontally(
-                                                animationSpec = tween(260, easing = FastOutSlowInEasing),
-                                                initialOffsetX = { if (forward) it / 8 else -it / 8 }
-                                            ) + fadeIn(tween(220))
-                                            val exitSlide = slideOutHorizontally(
-                                                animationSpec = tween(220, easing = FastOutSlowInEasing),
-                                                targetOffsetX = { if (forward) -it / 8 else it / 8 }
-                                            ) + fadeOut(tween(180))
-                                            enterSlide.togetherWith(exitSlide)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        label = "tabTransition"
-                                    ) { tab ->
-                                        when (tab) {
-                                            LorTab.LIBRARY -> LibraryScreen(
-                                                expressiveHeader = playerViewModel.expressiveHeader.value,
-                                                songs = allSongs,
-                                                currentSong = currentSong,
-                                                isPlaying = isPlaying,
-                                                shuffleOn = shuffleOn,
-                                                favoriteIds = favoriteIds,
-                                                hiddenSongIds = hiddenSongIds,
-                                                betaTesterJokes = playerViewModel.betaTesterJokes.value,
-                                                hideDemoTracks = hideDemoTracks,
+
+                                        LorTab.PLAYLISTS -> PlaylistsScreen(
+                                            onBackdropPage = { playlistBackdropKey = it },
+                                            expressiveHeader = playerViewModel.expressiveHeader.value,
+                                            playlists = playlists + listOfNotNull(playerViewModel.hiddenTracksPlaylist()),
+                                            onRestoreHiddenSong = { pendingTrackVisibility = it to false },
+                                            allSongs = allSongs.filter { !hiddenSongIds.contains(it.id) },
+                                            currentSong = currentSong,
+                                            isPlaying = isPlaying,
+                                            shuffleOn = shuffleOn,
+                                            favoriteIds = favoriteIds,
+                                            topPlayedSong = playerViewModel.topPlayedSong.value,
+                                            totalListeningTimeMs = playerViewModel.totalListeningTimeMs.value,
+                                            topAlbum = playerViewModel.topAlbum.value,
+                                            onPlayQueue = { list, idx, shuffle, ctx ->
+                                                playerViewModel.setQueueAndPlay(list, idx, shuffle, ctx)
+                                            },
+                                            onCreatePlaylist = playerViewModel::createPlaylist,
+                                            onCreateUnifiedPlaylist = { name, songs ->
+                                                playerViewModel.createPlaylist(name, songs, isUnified = true)
+                                            },
+                                            onDeletePlaylist = playerViewModel::deletePlaylist,
+                                            onAddSongToPlaylist = playerViewModel::addSongToPlaylist,
+                                            onAddSongsToPlaylist = playerViewModel::addSongsToPlaylist,
+                                            onRemoveSongFromPlaylist = playerViewModel::removeSongFromPlaylist,
+                                            onToggleFavorite = playerViewModel::toggleFavorite,
+                                            hazeState = hazeState,
+                                            enableBlur = effectiveEnableBlur,
+                                            useLiquidGlass = effectiveUseLiquidGlass,
+                                            onBackToLibrary = { selectedTab = LorTab.LIBRARY }
+                                        )
+
+                                        LorTab.NEWS -> {
+                                            com.lormusic.app.ui.screens.NewsScreen(
+                                                appLanguage = appLanguage,
+                                                hazeState = hazeState,
                                                 enableBlur = effectiveEnableBlur,
                                                 useLiquidGlass = effectiveUseLiquidGlass,
-                                                betaExpandingSearch = playerViewModel.betaExpandingSearch.value,
-                                                onCloseExternalSearch = { isBottomLocalSearchActive = false },
-                                                showTopSearchBar = false,
-                                                externalSearchActive = isBottomLocalSearchActive,
-                                                selectedFilter = selectedFilter,
-                                                selectedSort = selectedSort,
-                                                hasStoragePermission = hasStoragePermission,
-                                                isScanningLocal = isScanningLocal,
+                                                onBackToLibrary = { selectedTab = LorTab.LIBRARY },
+                                                onOpenNavigationSettings = {
+                                                    openNavigationRequest = true
+                                                    selectedTab = LorTab.SETTINGS
+                                                },
+                                                onOpenUserProfile = { uid -> publicProfileUserId = uid },
+                                                currentPlayingSongId = currentSong?.id,
+                                                isCurrentlyPlaying = isPlaying,
+                                                onPlayFavTrack = { fav -> playerViewModel.playProfileTrack(fav) }
+                                            )
+                                        }
+
+                                        LorTab.SETTINGS -> {
+                                            val visibleTotalSongs = remember(allSongs, hideDemoTracks, hiddenSongIds) {
+                                                allSongs.count {
+                                                    (!hideDemoTracks || it.isLocal) && !hiddenSongIds.contains(it.id)
+                                                }
+                                            }
+                                            ProfileScreen(
+                                                restoreSystemCategory = restoreSystemCategory,
+                                                onSystemCategoryRestored = { restoreSystemCategory = false },
+                                                onOpenSystemDocument = { document ->
+                                                    restoreSystemCategory = true
+                                                    systemDocument = document
+                                                },
+                                                openLiquidGlass = glassRequest,
+                                                onLiquidGlassOpened = { glassRequest = false },
+                                                openNavigation = openNavigationRequest,
+                                                onNavigationOpened = { openNavigationRequest = false },
+                                                openLorraineSettings = openLorraineSettingsRequest,
+                                                onLorraineSettingsOpened = { openLorraineSettingsRequest = false },
+                                                returnToLorraineOnBack = returnToLorraineFromSettings,
+                                                onReturnToLorraine = {
+                                                    returnToLorraineFromSettings = false
+                                                    showLorraine = true
+                                                },
+                                                expressiveHeader = playerViewModel.expressiveHeader.value,
+                                                materialArrows = playerViewModel.materialArrows.value,
+                                                onToggleExpressiveHeader = playerViewModel::setExpressiveHeader,
+                                                onToggleMaterialArrows = playerViewModel::setMaterialArrows,
+                                                expressiveNavigation = playerViewModel.expressiveNavigation.value,
+                                                onToggleExpressiveNavigation = playerViewModel::setExpressiveNavigation,
+                                                navTabOrder = playerViewModel.navTabOrder.value,
+                                                ytNavTabOrder = playerViewModel.ytNavTabOrder.value,
+                                                scNavTabOrder = playerViewModel.scNavTabOrder.value,
+                                                onUpdateYtNavTabOrder = playerViewModel::setYtNavTabOrder,
+                                                onUpdateScNavTabOrder = playerViewModel::setScNavTabOrder,
+                                                onUpdateNavTabOrder = playerViewModel::setNavTabOrder,
+                                                totalSongsCount = visibleTotalSongs,
+                                                localSongsCount = localSongsCount,
+                                                favoritesCount = favoriteIds.size,
+                                                playlistsCount = playlists.size,
+                                                themeMode = themeMode,
+                                                accentColor = playerViewModel.accentColor.value,
+                                                useDynamicColor = useDynamicColor,
+                                                useSquigglySlider = useSquigglySlider,
+                                                enableBlur = enableBlur,
+                                                pureMaterialYou = pureMaterialYou,
+                                                showNavBarLabels = playerViewModel.showNavBarLabels.value,
+                                                useLiquidGlass = playerViewModel.useLiquidGlass.value,
+                                                glassTransparency = playerViewModel.glassTransparency.value,
+                                                onGlassTransparencyChange = playerViewModel::setGlassTransparency,
                                                 hazeState = hazeState,
-                                                onSelectFilter = playerViewModel::setLibraryFilter,
-                                                onSelectSort = playerViewModel::setSortOption,
-                                                onRequestPermissionAndScan = {
+                                                useDynamicPlayerColors = playerViewModel.useDynamicPlayerColors.value,
+                                                enableBetaUpdates = playerViewModel.enableBetaUpdates.value,
+                                                betaExpandingSearch = playerViewModel.betaExpandingSearch.value,
+                                                betaSeparateHeaderBubbles = playerViewModel.betaSeparateHeaderBubbles.value,
+                                                betaDynamicPlaybackContext = playerViewModel.betaDynamicPlaybackContext.value,
+                                                betaAutoHideNavBar = betaAutoHideNavBar,
+                                                betaTesterJokes = playerViewModel.betaTesterJokes.value,
+                                                betaTesterJokesUnlocked = playerViewModel.betaTesterJokesUnlocked.value,
+                                                onUnlockBetaTesterJokes = playerViewModel::unlockBetaTesterJokes,
+                                                onToggleBetaTesterJokes = playerViewModel::setBetaTesterJokes,
+                                                onOpenUpdaterPreview = { showUpdaterPreview = true },
+                                                onReplayOnboarding = { replayOnboardingPreview = true },
+                                                onOpenAccountAuth = { showAccountAuthModal = true },
+                                                onOpenProfileEditor = { showProfileEditor = true },
+                                                onOpenDevices = { showDevicesScreen = true },
+                                                onSyncLibraryNow = {
+                                                    accountSyncScope.launch {
+                                                        com.lormusic.app.data.LorCloudSync.pushLibrary(context)
+                                                        if (com.lormusic.app.data.LorCloudSync.pullLibrary(context)) {
+                                                            playerViewModel.reloadSyncedLibrary()
+                                                        }
+                                                    }
+                                                },
+                                                betaHideDividers = playerViewModel.betaHideDividers.value,
+                                                useAlbumArtGradient = playerViewModel.useAlbumArtGradient.value,
+                                                useMyWaveCoverGradient = playerViewModel.useMyWaveCoverGradient.value,
+                                                autoTagFixEnabled = playerViewModel.autoTagFixEnabled.value,
+                                                appLanguage = appLanguage,
+                                                enablePlayerSwipe = enablePlayerSwipe,
+                                                hideDemoTracks = hideDemoTracks,
+                                                selectedAppIcon = selectedAppIcon,
+                                                playbackSpeed = playbackSpeed,
+                                                sleepTimerRemainingSec = sleepTimerRemainingSec,
+                                                onChangeThemeMode = playerViewModel::setThemeMode,
+                                                onChangeAccentColor = playerViewModel::setAccentColor,
+                                                onToggleDynamicColor = playerViewModel::setUseDynamicColor,
+                                                onToggleSquigglySlider = playerViewModel::setUseSquigglySlider,
+                                                onToggleBlur = playerViewModel::setEnableBlur,
+                                                onTogglePureMaterialYou = playerViewModel::setPureMaterialYou,
+                                                onToggleShowNavBarLabels = playerViewModel::setShowNavBarLabels,
+                                                onToggleLiquidGlass = playerViewModel::setUseLiquidGlass,
+                                                onToggleDynamicPlayerColors = playerViewModel::setUseDynamicPlayerColors,
+                                                onToggleBetaUpdates = playerViewModel::setEnableBetaUpdates,
+                                                onToggleBetaExpandingSearch = playerViewModel::setBetaExpandingSearch,
+                                                onToggleBetaSeparateHeaderBubbles = playerViewModel::setBetaSeparateHeaderBubbles,
+                                                onToggleBetaDynamicPlaybackContext = playerViewModel::setBetaDynamicPlaybackContext,
+                                                onToggleBetaAutoHideNavBar = playerViewModel::setBetaAutoHideNavBar,
+                                                onToggleBetaHideDividers = playerViewModel::setBetaHideDividers,
+                                                onToggleAlbumArtGradient = playerViewModel::setUseAlbumArtGradient,
+                                                onToggleMyWaveCoverGradient = playerViewModel::setUseMyWaveCoverGradient,
+                                                onToggleAutoTagFix = playerViewModel::setAutoTagFixEnabled,
+                                                onSelectLanguage = playerViewModel::setAppLanguage,
+                                                onTogglePlayerSwipe = playerViewModel::setEnablePlayerSwipe,
+                                                onToggleHideDemoTracks = playerViewModel::setHideDemoTracks,
+                                                onSelectAppIcon = playerViewModel::setAppIconOption,
+                                                onChangePlaybackSpeed = playerViewModel::setPlaybackSpeed,
+                                                onSetSleepTimer = playerViewModel::setSleepTimer,
+                                                onRescanLocalMusic = {
                                                     if (hasStoragePermission) {
                                                         playerViewModel.rescanLocalMusic()
                                                     } else {
                                                         permissionLauncher.launch(requiredPermission)
                                                     }
                                                 },
-                                                onPlayQueue = { list, idx, shuffle, ctx ->
-                                                    playerViewModel.setQueueAndPlay(list, idx, shuffle, ctx)
-                                                },
-                                                onToggleFavorite = playerViewModel::toggleFavorite,
-                                                onSongMoreClick = { songForActionsSheet = it },
-                                                onOpenLorraine = { button -> lorraineButton = button; showLorraine = true },
                                                 onOpenTagFix = { showTagFixSheet = true },
-                                                onOpenYtMusic = { playerViewModel.enterYtMusicMode() },
-                                                onOpenSoundCloud = { playerViewModel.enterSoundCloudMode() }
-                                            )
-
-                                            LorTab.PLAYLISTS -> PlaylistsScreen(
-                                                onBackdropPage = { playlistBackdropKey = it },
-                                                expressiveHeader = playerViewModel.expressiveHeader.value,
-                                                playlists = playlists + listOfNotNull(playerViewModel.hiddenTracksPlaylist()),
-                                                onRestoreHiddenSong = { pendingTrackVisibility = it to false },
-                                                allSongs = allSongs.filter { !hiddenSongIds.contains(it.id) },
-                                                currentSong = currentSong,
-                                                isPlaying = isPlaying,
-                                                shuffleOn = shuffleOn,
-                                                favoriteIds = favoriteIds,
-                                                topPlayedSong = playerViewModel.topPlayedSong.value,
-                                                totalListeningTimeMs = playerViewModel.totalListeningTimeMs.value,
-                                                topAlbum = playerViewModel.topAlbum.value,
-                                                onPlayQueue = { list, idx, shuffle, ctx ->
-                                                    playerViewModel.setQueueAndPlay(list, idx, shuffle, ctx)
-                                                },
-                                                onCreatePlaylist = playerViewModel::createPlaylist,
-                                                onCreateUnifiedPlaylist = { name, songs ->
-                                                    playerViewModel.createPlaylist(name, songs, isUnified = true)
-                                                },
-                                                onDeletePlaylist = playerViewModel::deletePlaylist,
-                                                onAddSongToPlaylist = playerViewModel::addSongToPlaylist,
-                                                onAddSongsToPlaylist = playerViewModel::addSongsToPlaylist,
-                                                onRemoveSongFromPlaylist = playerViewModel::removeSongFromPlaylist,
-                                                onToggleFavorite = playerViewModel::toggleFavorite,
-                                                hazeState = hazeState,
-                                                enableBlur = effectiveEnableBlur,
-                                                useLiquidGlass = effectiveUseLiquidGlass,
+                                                onExportBackup = playerViewModel::exportBackup,
+                                                onImportBackup = playerViewModel::importBackup,
+                                                onCheckForUpdates = { playerViewModel.checkForUpdates(silent = false) },
+                                                onCategoryOpenChange = { settingsCategoryOpen = it },
                                                 onBackToLibrary = { selectedTab = LorTab.LIBRARY }
                                             )
-
-                                            LorTab.NEWS -> {
-                                                com.lormusic.app.ui.screens.NewsScreen(
-                                                    appLanguage = appLanguage,
-                                                    hazeState = hazeState,
-                                                    enableBlur = effectiveEnableBlur,
-                                                    useLiquidGlass = effectiveUseLiquidGlass,
-                                                    onBackToLibrary = { selectedTab = LorTab.LIBRARY },
-                                                    onOpenNavigationSettings = {
-                                                        openNavigationRequest = true
-                                                        selectedTab = LorTab.SETTINGS
-                                                    },
-                                                    onOpenUserProfile = { uid -> publicProfileUserId = uid }
-                                                )
-                                            }
-
-                                            LorTab.SETTINGS -> {
-                                                val visibleTotalSongs = remember(allSongs, hideDemoTracks, hiddenSongIds) {
-                                                    allSongs.count {
-                                                        (!hideDemoTracks || it.isLocal) && !hiddenSongIds.contains(it.id)
-                                                    }
-                                                }
-                                                ProfileScreen(
-                                                    restoreSystemCategory = restoreSystemCategory,
-                                                    onSystemCategoryRestored = { restoreSystemCategory = false },
-                                                    onOpenSystemDocument = { document ->
-                                                        restoreSystemCategory = true
-                                                        systemDocument = document
-                                                    },
-                                                    openLiquidGlass = glassRequest,
-                                                    onLiquidGlassOpened = { glassRequest = false },
-                                                    openNavigation = openNavigationRequest,
-                                                    onNavigationOpened = { openNavigationRequest = false },
-                                                    openLorraineSettings = openLorraineSettingsRequest,
-                                                    onLorraineSettingsOpened = { openLorraineSettingsRequest = false },
-                                                    returnToLorraineOnBack = returnToLorraineFromSettings,
-                                                    onReturnToLorraine = {
-                                                        returnToLorraineFromSettings = false
-                                                        showLorraine = true
-                                                    },
-                                                    expressiveHeader = playerViewModel.expressiveHeader.value,
-                                                    materialArrows = playerViewModel.materialArrows.value,
-                                                    onToggleExpressiveHeader = playerViewModel::setExpressiveHeader,
-                                                    onToggleMaterialArrows = playerViewModel::setMaterialArrows,
-                                                    expressiveNavigation = playerViewModel.expressiveNavigation.value,
-                                                    onToggleExpressiveNavigation = playerViewModel::setExpressiveNavigation,
-                                                    navTabOrder = playerViewModel.navTabOrder.value,
-                                                    ytNavTabOrder = playerViewModel.ytNavTabOrder.value,
-                                                    scNavTabOrder = playerViewModel.scNavTabOrder.value,
-                                                    onUpdateYtNavTabOrder = playerViewModel::setYtNavTabOrder,
-                                                    onUpdateScNavTabOrder = playerViewModel::setScNavTabOrder,
-                                                    onUpdateNavTabOrder = playerViewModel::setNavTabOrder,
-                                                    totalSongsCount = visibleTotalSongs,
-                                                    localSongsCount = localSongsCount,
-                                                    favoritesCount = favoriteIds.size,
-                                                    playlistsCount = playlists.size,
-                                                    themeMode = themeMode,
-                                                    accentColor = playerViewModel.accentColor.value,
-                                                    useDynamicColor = useDynamicColor,
-                                                    useSquigglySlider = useSquigglySlider,
-                                                    enableBlur = enableBlur,
-                                                    pureMaterialYou = pureMaterialYou,
-                                                    showNavBarLabels = playerViewModel.showNavBarLabels.value,
-                                                    useLiquidGlass = playerViewModel.useLiquidGlass.value,
-                                                    glassTransparency = playerViewModel.glassTransparency.value,
-                                                    onGlassTransparencyChange = playerViewModel::setGlassTransparency,
-                                                    hazeState = hazeState,
-                                                    useDynamicPlayerColors = playerViewModel.useDynamicPlayerColors.value,
-                                                    enableBetaUpdates = playerViewModel.enableBetaUpdates.value,
-                                                    betaExpandingSearch = playerViewModel.betaExpandingSearch.value,
-                                                    betaSeparateHeaderBubbles = playerViewModel.betaSeparateHeaderBubbles.value,
-                                                    betaDynamicPlaybackContext = playerViewModel.betaDynamicPlaybackContext.value,
-                                                    betaAutoHideNavBar = betaAutoHideNavBar,
-                                                    betaTesterJokes = playerViewModel.betaTesterJokes.value,
-                                                    betaTesterJokesUnlocked = playerViewModel.betaTesterJokesUnlocked.value,
-                                                    onUnlockBetaTesterJokes = playerViewModel::unlockBetaTesterJokes,
-                                                    onToggleBetaTesterJokes = playerViewModel::setBetaTesterJokes,
-                                                    onOpenUpdaterPreview = { showUpdaterPreview = true },
-                                                    onReplayOnboarding = { replayOnboardingPreview = true },
-                                                    onOpenAccountAuth = { showAccountAuthModal = true },
-                                                    onOpenProfileEditor = { showProfileEditor = true },
-                                                    onOpenDevices = { showDevicesScreen = true },
-                                                    onSyncLibraryNow = {
-                                                        accountSyncScope.launch {
-                                                            com.lormusic.app.data.LorCloudSync.pushLibrary(context)
-                                                            if (com.lormusic.app.data.LorCloudSync.pullLibrary(context)) {
-                                                                playerViewModel.reloadSyncedLibrary()
-                                                            }
-                                                        }
-                                                    },
-                                                    betaHideDividers = playerViewModel.betaHideDividers.value,
-                                                    useAlbumArtGradient = playerViewModel.useAlbumArtGradient.value,
-                                                    useMyWaveCoverGradient = playerViewModel.useMyWaveCoverGradient.value,
-                                                    autoTagFixEnabled = playerViewModel.autoTagFixEnabled.value,
-                                                    appLanguage = appLanguage,
-                                                    enablePlayerSwipe = enablePlayerSwipe,
-                                                    hideDemoTracks = hideDemoTracks,
-                                                    selectedAppIcon = selectedAppIcon,
-                                                    playbackSpeed = playbackSpeed,
-                                                    sleepTimerRemainingSec = sleepTimerRemainingSec,
-                                                    onChangeThemeMode = playerViewModel::setThemeMode,
-                                                    onChangeAccentColor = playerViewModel::setAccentColor,
-                                                    onToggleDynamicColor = playerViewModel::setUseDynamicColor,
-                                                    onToggleSquigglySlider = playerViewModel::setUseSquigglySlider,
-                                                    onToggleBlur = playerViewModel::setEnableBlur,
-                                                    onTogglePureMaterialYou = playerViewModel::setPureMaterialYou,
-                                                    onToggleShowNavBarLabels = playerViewModel::setShowNavBarLabels,
-                                                    onToggleLiquidGlass = playerViewModel::setUseLiquidGlass,
-                                                    onToggleDynamicPlayerColors = playerViewModel::setUseDynamicPlayerColors,
-                                                    onToggleBetaUpdates = playerViewModel::setEnableBetaUpdates,
-                                                    onToggleBetaExpandingSearch = playerViewModel::setBetaExpandingSearch,
-                                                    onToggleBetaSeparateHeaderBubbles = playerViewModel::setBetaSeparateHeaderBubbles,
-                                                    onToggleBetaDynamicPlaybackContext = playerViewModel::setBetaDynamicPlaybackContext,
-                                                    onToggleBetaAutoHideNavBar = playerViewModel::setBetaAutoHideNavBar,
-                                                    onToggleBetaHideDividers = playerViewModel::setBetaHideDividers,
-                                                    onToggleAlbumArtGradient = playerViewModel::setUseAlbumArtGradient,
-                                                    onToggleMyWaveCoverGradient = playerViewModel::setUseMyWaveCoverGradient,
-                                                    onToggleAutoTagFix = playerViewModel::setAutoTagFixEnabled,
-                                                    onSelectLanguage = playerViewModel::setAppLanguage,
-                                                    onTogglePlayerSwipe = playerViewModel::setEnablePlayerSwipe,
-                                                    onToggleHideDemoTracks = playerViewModel::setHideDemoTracks,
-                                                    onSelectAppIcon = playerViewModel::setAppIconOption,
-                                                    onChangePlaybackSpeed = playerViewModel::setPlaybackSpeed,
-                                                    onSetSleepTimer = playerViewModel::setSleepTimer,
-                                                    onRescanLocalMusic = {
-                                                        if (hasStoragePermission) {
-                                                            playerViewModel.rescanLocalMusic()
-                                                        } else {
-                                                            permissionLauncher.launch(requiredPermission)
-                                                        }
-                                                    },
-                                                    onOpenTagFix = { showTagFixSheet = true },
-                                                    onExportBackup = playerViewModel::exportBackup,
-                                                    onImportBackup = playerViewModel::importBackup,
-                                                    onCheckForUpdates = { playerViewModel.checkForUpdates(silent = false) },
-                                                    onCategoryOpenChange = { settingsCategoryOpen = it },
-                                                    onBackToLibrary = { selectedTab = LorTab.LIBRARY }
-                                                )
-                                            }
                                         }
                                     }
                                 }
                             }
+                        }
                         }
                     }
                 }
@@ -1018,7 +1030,9 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                                 contentAlignment = Alignment.BottomCenter,
                                 label = "floatingTabBar"
                             ) { inline ->
-                                CompositionLocalProvider(
+                                SideEffect { com.lormusic.app.model.activeAppStrings = currentStrings }
+    com.lormusic.app.model.activeAppStrings = currentStrings
+    CompositionLocalProvider(
                                     LocalDockSharedScope provides this@SharedTransitionLayout,
                                     LocalDockVisibilityScope provides this@AnimatedContent
                                 ) {
@@ -1372,9 +1386,29 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                             isRemoteSc = targetSong.isRemoteSc || targetSong.id.startsWith("sc_") || targetSong.uri.startsWith("sc://")
                         )
                         com.lormusic.app.data.LorAccountManager.setFavoriteTrack(context, fav).onSuccess {
-                            android.widget.Toast.makeText(context, "Трек «${targetSong.title}» добавлен в профиль", android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast.makeText(
+                                context,
+                                com.lormusic.app.model.lText(
+                                    "Трек «${targetSong.title}» добавлен в профиль",
+                                    "Track \"${targetSong.title}\" added to profile",
+                                    "Трек «${targetSong.title}» додано в профіль",
+                                    "Titel \"${targetSong.title}\" zum Profil hinzugefügt",
+                                    "Utwór \"${targetSong.title}\" dodany do profilu"
+                                ),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
                         }.onFailure {
-                            android.widget.Toast.makeText(context, "Не удалось добавить трек в профиль", android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast.makeText(
+                                context,
+                                com.lormusic.app.model.lText(
+                                    "Не удалось добавить трек в профиль",
+                                    "Failed to add track to profile",
+                                    "Не вдалося додати трек у профіль",
+                                    "Titel konnte nicht zum Profil hinzugefügt werden",
+                                    "Nie udało się dodać utworu do profilu"
+                                ),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
                         }
                     }
                 }
@@ -1686,13 +1720,20 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
             )
         }
 
-        if (showProfileEditor) {
-            var profileBackProgress by remember { mutableFloatStateOf(0f) }
-            BackHandler(previewOverride = { profileBackProgress = it }, enabled = true) { showProfileEditor = false }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .backPreviewTransform { profileBackProgress }
+        run {
+            val screenCfgProf = androidx.compose.ui.platform.LocalConfiguration.current
+            val profDensity = LocalDensity.current
+            val topRightOrigin = remember(screenCfgProf.screenWidthDp) {
+                with(profDensity) {
+                    val w = screenCfgProf.screenWidthDp.dp.toPx()
+                    androidx.compose.ui.geometry.Rect(w - 62.dp.toPx(), 42.dp.toPx(), w - 16.dp.toPx(), 88.dp.toPx())
+                }
+            }
+            com.lormusic.app.ui.components.LiquidWindow(
+                state = profileEditorWindow,
+                open = showProfileEditor,
+                origin = topRightOrigin,
+                onBack = { showProfileEditor = false }
             ) {
                 com.lormusic.app.ui.screens.LorProfileEditScreen(
                     enableBlur = effectiveEnableBlur,
@@ -1700,26 +1741,7 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                     materialArrows = playerViewModel.materialArrows.value,
                     currentPlayingSongId = currentSong?.id,
                     isCurrentlyPlaying = isPlaying,
-                    onPlayFavTrack = { fav ->
-                        if (currentSong?.id == fav.id) {
-                            playerViewModel.togglePlayPause()
-                        } else {
-                            val songObj = Song(
-                                id = fav.id,
-                                title = fav.title,
-                                artist = fav.artist,
-                                album = fav.album.ifBlank { "LorMusic" },
-                                durationMs = fav.durationMs,
-                                uri = fav.uri,
-                                coverColorSeed = fav.title.hashCode(),
-                                albumArtUri = fav.albumArtUri,
-                                isLocal = false,
-                                isRemoteYt = fav.isRemoteYt,
-                                isRemoteSc = fav.isRemoteSc
-                            )
-                            playerViewModel.playSong(songObj)
-                        }
-                    },
+                    onPlayFavTrack = { fav -> playerViewModel.playProfileTrack(fav) },
                     onBack = { showProfileEditor = false },
                     onLoggedOut = { showProfileEditor = false },
                     onSyncNow = {
@@ -1767,26 +1789,7 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                     materialArrows = playerViewModel.materialArrows.value,
                     currentPlayingSongId = currentSong?.id,
                     isCurrentlyPlaying = isPlaying,
-                    onPlayFavTrack = { fav ->
-                        if (currentSong?.id == fav.id) {
-                            playerViewModel.togglePlayPause()
-                        } else {
-                            val songObj = Song(
-                                id = fav.id,
-                                title = fav.title,
-                                artist = fav.artist,
-                                album = fav.album.ifBlank { "LorMusic" },
-                                durationMs = fav.durationMs,
-                                uri = fav.uri,
-                                coverColorSeed = fav.title.hashCode(),
-                                albumArtUri = fav.albumArtUri,
-                                isLocal = false,
-                                isRemoteYt = fav.isRemoteYt,
-                                isRemoteSc = fav.isRemoteSc
-                            )
-                            playerViewModel.playSong(songObj)
-                        }
-                    },
+                    onPlayFavTrack = { fav -> playerViewModel.playProfileTrack(fav) },
                     onBack = { publicProfileUserId = null }
                 )
             }
@@ -1817,6 +1820,9 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                 nowPlayingInfo = currentSong?.let {
                     "${it.title} — ${it.artist} (${if (isPlaying) "playing" else "paused"})"
                 } ?: "Nothing playing",
+                onPlayChatTrack = { s -> playerViewModel.playSong(s) },
+                onDownloadChatTrack = playerViewModel::downloadYtSongWithTags,
+                downloadingSongIds = downloadingSongIds,
                 librarySummary = (playerViewModel.getRecentlyPlayedSongs() + allSongs)
                     .distinctBy { it.id }
                     .take(25)

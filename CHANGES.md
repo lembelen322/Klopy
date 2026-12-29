@@ -1,5 +1,11 @@
 # Klopy changelog
 
+## 1.1.0
+- Base: LorMusic 1.10.0 (unified catalog, accounts, cloud sync, public playlists, new lyrics screen, checkers, upstream catalog animation with predictive back).
+- iOS style: switches, spinners, Klopy alerts, iOS progress/volume bars on by default, rounder shapes, iOS Blue accent, test iOS launcher icon.
+- Official llib 1.0.0 in app/libs. Set LLIB_FORK_KEY (keystore.properties, env or GitHub secret). Only the news list uses it so far; upstream accounts still need LORRAINE_ENDPOINT.
+- Version 1.1.0, versionCode 7.
+
 ## 1.1.0 BETA-1
 - Base: LorMusic 1.10.0 BETA-7 (includes upstream accounts and cloud sync; they need LORRAINE_ENDPOINT, empty by default). News notifications still query lormusic.duckdns.org.
 - Catalog opening for YouTube Music / SoundCloud reworked; predictive back plays it in reverse and is on by default.

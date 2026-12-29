@@ -271,10 +271,14 @@ fun ImageAreaCropDialog(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Отмена", color = Color.White)
+                        Text(com.lormusic.app.model.betaText("Отмена", "Cancel", "Скасувати", "Abbrechen", "Anuluj"), color = Color.White)
                     }
                     Text(
-                        text = if (isCircle) "Область аватара" else "Область баннера",
+                        text = if (isCircle) {
+                            com.lormusic.app.model.betaText("Область аватара", "Crop avatar", "Область аватара", "Avatar zuschneiden", "Przytnij awatar")
+                        } else {
+                            com.lormusic.app.model.betaText("Область баннера", "Crop banner", "Область банера", "Banner zuschneiden", "Przytnij baner")
+                        },
                         color = Color.White,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp
@@ -313,7 +317,7 @@ fun ImageAreaCropDialog(
                         },
                         shape = CircleShape
                     ) {
-                        Text("Готово", fontWeight = FontWeight.SemiBold)
+                        Text(com.lormusic.app.model.betaText("Готово", "Done", "Готово", "Fertig", "Gotowe"), fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -403,7 +407,13 @@ fun ImageAreaCropDialog(
                 }
 
                 Text(
-                    text = "Передвигайте и масштабируйте двумя пальцами",
+                    text = com.lormusic.app.model.betaText(
+                        "Передвигайте и масштабируйте двумя пальцами",
+                        "Drag and pinch to zoom with two fingers",
+                        "Пересувайте та масштабуйте двома пальцями",
+                        "Mit zwei Fingern verschieben und zoomen",
+                        "Przesuwaj i powiększaj dwoma palcami"
+                    ),
                     color = Color.White.copy(alpha = 0.6f),
                     fontSize = 13.sp,
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 14.dp)

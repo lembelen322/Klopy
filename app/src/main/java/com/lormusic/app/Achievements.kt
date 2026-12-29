@@ -1,5 +1,6 @@
 package com.lormusic.app
 
+import com.lormusic.app.ui.ios.CircularProgressIndicator
 import com.lormusic.app.ui.icons.Icon
 import android.content.Context
 import android.net.ConnectivityManager
@@ -191,7 +192,7 @@ internal fun AchievementSettings(store: Achievements, language: String) {
                 headlineContent = { Text(beta190Text("Достижения", "Achievements", "Досягнення", "Erfolge", "Osiągnięcia")) },
                 supportingContent = { Text(beta190Text("Собирать награды за активность в приложении", "Earn awards for activity in the app", "Збирати нагороди за активність у застосунку", "Sammle Erfolge für deine Aktivität", "Zdobywaj nagrody za aktywność w aplikacji")) },
                 leadingContent = { AwardBadge(Icons.Filled.EmojiEvents, true) },
-                trailingContent = { PhysicsSwitch(store.enabled, store::enable) }
+                trailingContent = { com.lormusic.app.ui.ios.Switch(store.enabled, store::enable) }
             )
         }
         if (store.enabled) {

@@ -227,14 +227,14 @@ fun SongActionsBottomSheet(
                 state = activeHaze,
                 style = HazeStyle(
                     backgroundColor = scheme.surfaceContainerHigh,
-                    blurRadius = 26.dp,
-                    tint = HazeTint(scheme.surfaceContainerHigh.copy(alpha = if (useGlass) 0.56f else 0.72f))
+                    blurRadius = 32.dp,
+                    tint = HazeTint(scheme.surfaceContainerHigh.copy(alpha = if (useGlass) 0.72f else 0.80f))
                 )
             )
             .border(
                 width = 1.dp,
                 brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = if (useGlass) 0.28f else 0.16f), Color.White.copy(alpha = 0.06f))
+                    listOf(Color.White.copy(alpha = if (useGlass) 0.30f else 0.16f), Color.White.copy(alpha = 0.08f))
                 ),
                 shape = shape
             )
@@ -539,7 +539,10 @@ fun SongActionsBottomSheet(
                             }
 
                             if (onSetAsProfileTrack != null && com.lormusic.app.data.LorAccountManager.isLoggedIn) {
-                                PopupMenuRow(Icons.Outlined.PersonPin, "Добавить в профиль") {
+                                PopupMenuRow(
+                                    Icons.Outlined.PersonPin,
+                                    com.lormusic.app.model.betaText("Добавить в профиль", "Add to profile", "Додати в профіль", "Zum Profil hinzufügen", "Dodaj do profilu")
+                                ) {
                                     onSetAsProfileTrack()
                                     onDismiss()
                                 }

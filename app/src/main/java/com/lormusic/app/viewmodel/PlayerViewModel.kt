@@ -1716,6 +1716,78 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         isPlaying.value = true
     }
 
+    fun playProfileTrack(fav: com.lormusic.app.data.LorFavTrack) {
+        if (currentSong.value?.id == fav.id) {
+            togglePlayPause()
+            return
+        }
+        val localMatch = allSongs.value.firstOrNull { it.id == fav.id }
+        if (localMatch != null) {
+            playSong(localMatch)
+            return
+        }
+        val uriStr = fav.uri.trim()
+        val looksYt = fav.isRemoteYt || fav.id.startsWith("yt_") || uriStr.startsWith("yt://") || uriStr.startsWith("yt-hls://")
+        val looksSc = fav.isRemoteSc || fav.id.startsWith("sc_") || uriStr.startsWith("sc://")
+        val looksLocalUri = uriStr.startsWith("content://") || uriStr.startsWith("file://") || uriStr.startsWith("/")
+        if (looksYt || looksSc) {
+            val ytVid = fav.id.removePrefix("yt_v_").removePrefix("yt_")
+            val cleanUri = when {
+                looksYt && ytVid.matches(Regex("[A-Za-z0-9_-]{11}")) -> "yt://$ytVid"
+                looksSc && fav.id.startsWith("sc_") -> "sc://${fav.id.removePrefix("sc_")}.m3u8"
+                else -> uriStr
+            }
+            val songObj = Song(
+                id = fav.id,
+                title = fav.title,
+                artist = fav.artist,
+                album = fav.album.ifBlank { "LorMusic" },
+                durationMs = fav.durationMs,
+                uri = cleanUri,
+                coverColorSeed = fav.title.hashCode(),
+                albumArtUri = fav.albumArtUri,
+                isLocal = false,
+                isRemoteYt = looksYt,
+                isRemoteSc = looksSc
+            )
+            playSong(songObj)
+            return
+        }
+        if (looksLocalUri) {
+            val canOpen = runCatching {
+                getApplication<Application>().contentResolver.openAssetFileDescriptor(Uri.parse(uriStr), "r")?.use { true } ?: false
+            }.getOrDefault(false)
+            if (canOpen) {
+                playSong(
+                    Song(
+                        id = fav.id,
+                        title = fav.title,
+                        artist = fav.artist,
+                        album = fav.album.ifBlank { "LorMusic" },
+                        durationMs = fav.durationMs,
+                        uri = uriStr,
+                        coverColorSeed = fav.title.hashCode(),
+                        albumArtUri = fav.albumArtUri,
+                        isLocal = true
+                    )
+                )
+                return
+            }
+        }
+        // Fallback: resolve online by artist + title so tracks from other devices always play!
+        viewModelScope.launch {
+            val query = listOf(fav.artist, fav.title).filter { it.isNotBlank() }.joinToString(" - ").trim()
+            if (query.isBlank()) return@launch
+            val found: Song? = withContext(Dispatchers.IO) {
+                runCatching { YouTubeMusicRepository.searchYtMusic(query).firstOrNull() }.getOrNull()
+                    ?: runCatching { SoundCloudRepository.searchSoundCloud(query).firstOrNull() }.getOrNull()
+            }
+            if (found != null) {
+                playSong(found)
+            }
+        }
+    }
+
     fun playSong(song: Song, context: PlaybackContext? = null) {
         val currentQueue = queue.value.ifEmpty { allSongs.value }
         val idx = currentQueue.indexOfFirst { it.id == song.id }
@@ -2082,8 +2154,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (!albumArtUri.isNullOrBlank()) {
             metadataBuilder.setArtworkUri(Uri.parse(albumArtUri))
         }
-        val effectiveUri = if (id.startsWith("yt_v_") && !isLocal) {
-            "yt://${id.removePrefix("yt_v_")}"
+        val ytRawId = id.removePrefix("yt_v_").removePrefix("yt_")
+        val effectiveUri = if ((id.startsWith("yt_v_") || id.startsWith("yt_") || isRemoteYt) && !isLocal && ytRawId.matches(Regex("[A-Za-z0-9_-]{11}"))) {
+            "yt://$ytRawId"
         } else if ((id.startsWith("sc_") || isRemoteSc) && !isLocal) {
             "sc://${id.removePrefix("sc_")}.m3u8"
         } else {

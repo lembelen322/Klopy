@@ -18,12 +18,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -107,21 +105,19 @@ fun KlopyBottomRow() {
     }
 
     if (askDelete) {
-        AlertDialog(
-            onDismissRequest = { askDelete = false },
-            title = { Text("Ты что сука") },
-            dismissButton = {
-                TextButton(onClick = {
+        com.lormusic.app.ui.ios.IosAlert(
+            title = "Ты что сука",
+            actions = listOf(
+                com.lormusic.app.ui.ios.IosAction("Пошел нахуй", destructive = true) {
                     askDelete = false
                     apocalypse = true
-                }) { Text("Пошел нахуй") }
-            },
-            confirmButton = {
-                TextButton(onClick = {
+                },
+                com.lormusic.app.ui.ios.IosAction("Извините пожалуйста", bold = true) {
                     askDelete = false
                     Toast.makeText(context, "Кот вас простил \uD83D\uDC3E", Toast.LENGTH_SHORT).show()
-                }) { Text("Извините пожалуйста") }
-            }
+                }
+            ),
+            onDismiss = { askDelete = false }
         )
     }
     if (apocalypse) CatApocalypse()

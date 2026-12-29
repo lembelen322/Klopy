@@ -333,7 +333,7 @@ private fun Row(ink: Ink, title: String, about: String? = null, value: String? =
 private fun Choice(ink: Ink, title: String, on: Boolean, change: (Boolean) -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 18.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), ink.text, fontSize = 17.sp, fontWeight = FontWeight.Medium)
-        PhysicsSwitch(on, change)
+        com.lormusic.app.ui.ios.Switch(on, change)
     }
 
 @Composable

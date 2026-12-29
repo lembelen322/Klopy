@@ -95,7 +95,7 @@ fun NewYearGarland(
 ) {
     if (!LocalNewYearMode.current) return
     val transition = rememberInfiniteTransition(label = "newYearGarland")
-    val phase by transition.animateFloat(
+    val phaseState = transition.animateFloat(
         initialValue = 0f,
         targetValue = (2.0 * PI).toFloat(),
         animationSpec = infiniteRepeatable(
@@ -105,13 +105,16 @@ fun NewYearGarland(
         label = "garlandPhase"
     )
 
-    val bulbColors = listOf(
-        Color(0xFFFFD54F), // warm gold
-        Color(0xFFFF5252), // ruby red
-        Color(0xFF40C4FF), // ice blue
-        Color(0xFF69F0AE), // emerald green
-        Color(0xFFEA80FC)  // festive violet
-    )
+    val bulbColors = androidx.compose.runtime.remember {
+        listOf(
+            Color(0xFFFFD54F), // warm gold
+            Color(0xFFFF5252), // ruby red
+            Color(0xFF40C4FF), // ice blue
+            Color(0xFF69F0AE), // emerald green
+            Color(0xFFEA80FC)  // festive violet
+        )
+    }
+    val wirePath = androidx.compose.runtime.remember { Path() }
 
     Canvas(
         modifier = modifier
@@ -119,6 +122,7 @@ fun NewYearGarland(
             .then(if (includeStatusBarPadding) Modifier.statusBarsPadding() else Modifier)
             .height(28.dp)
     ) {
+        val phase = phaseState.value
         val w = size.width
         val topY = 2.dp.toPx()
         val sag = 10.dp.toPx()
@@ -126,7 +130,8 @@ fun NewYearGarland(
         val segW = w / swags
 
         // Draw draped dark-green wire
-        val wirePath = Path().apply {
+        wirePath.reset()
+        wirePath.apply {
             moveTo(0f, topY)
             for (s in 0 until swags) {
                 val x0 = s * segW
@@ -232,7 +237,7 @@ fun SnowfallOverlay(modifier: Modifier = Modifier) {
         }
     }
     val transition = rememberInfiniteTransition(label = "snowfall")
-    val progress by transition.animateFloat(
+    val progressState = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -242,6 +247,7 @@ fun SnowfallOverlay(modifier: Modifier = Modifier) {
         label = "snowProgress"
     )
     Canvas(modifier = modifier) {
+        val progress = progressState.value
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas

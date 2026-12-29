@@ -82,6 +82,7 @@ internal fun SystemDocumentScreen(document: SystemDocument, icon: AppIconOption,
         AppIconOption.SHOCKED -> Color(0xFF9AA392)
         AppIconOption.SERNOST -> Color(0xFFC9B13C)
         AppIconOption.COMMON -> Color(0xFF8C8F7A)
+        AppIconOption.IOS_TEST -> Color(0xFFFF5E3A)
     }
     val progress = remember(document) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(document) { progress.animateTo(1f, androidx.compose.animation.core.tween(240)) }

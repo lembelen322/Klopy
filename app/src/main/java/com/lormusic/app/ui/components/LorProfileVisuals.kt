@@ -1,5 +1,6 @@
 package com.lormusic.app.ui.components
 
+import com.lormusic.app.ui.ios.CircularProgressIndicator
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -32,14 +33,76 @@ import com.google.zxing.qrcode.QRCodeWriter
 private data class LorBadgeStyle(
     val label: String,
     val accent: Color,
-    val fill: Color
+    val fill: Color,
+    val description: String = "",
+    val subtitle: String = "",
+    val santaHat: Boolean = false
 )
 
+@Composable
 private fun badgeStyleFor(id: String): LorBadgeStyle? = when (id.lowercase()) {
-    "author" -> LorBadgeStyle("автор проекта", Color(0xFF7BB5F9), Color(0xFF13233A))
-    "coauthor" -> LorBadgeStyle("соавтор проекта", Color(0xFFF5B731), Color(0xFF2A1D06))
-    "supporter" -> LorBadgeStyle("поддерживший проект", Color(0xFFF26B8A), Color(0xFF2B121B))
-    "beta" -> LorBadgeStyle("бета-тестер", Color(0xFF36D38A), Color(0xFF0B281B))
+    "author" -> LorBadgeStyle(
+        label = com.lormusic.app.model.betaText("Автор проекта", "Project Author", "Автор проєкту", "Projektautor", "Autor projektu"),
+        accent = Color(0xFF7BB5F9),
+        fill = Color(0xFF13233A),
+        description = com.lormusic.app.model.betaText(
+            "Создатель и главный разработчик LorMusic. Открывает доступ к инструментам автора и бета-функциям.",
+            "Creator and lead developer of LorMusic. Grants access to author tools and beta features.",
+            "Творець і головний розробник LorMusic. Відкриває доступ до інструментів автора та бета-функцій.",
+            "Schöpfer und Hauptentwickler von LorMusic. Bietet Zugang zu Autoren-Tools und Beta-Funktionen.",
+            "Twórca i główny deweloper LorMusic. Daje dostęp do narzędzi autora i funkcji beta."
+        )
+    )
+    "coauthor" -> LorBadgeStyle(
+        label = com.lormusic.app.model.betaText("Соавтор проекта", "Project Co-author", "Співавтор проєкту", "Projekt-Co-Autor", "Współautor projektu"),
+        accent = Color(0xFFF5B731),
+        fill = Color(0xFF2A1D06),
+        description = com.lormusic.app.model.betaText(
+            "Ключевой участник разработки LorMusic, помогающий развивать приложение и его функции.",
+            "Key contributor helping build and shape LorMusic and its features.",
+            "Ключовий учасник розробки LorMusic, що допомагає розвивати додаток і його функції.",
+            "Wichtiger Mitwirkender, der LorMusic und seine Funktionen mitentwickelt.",
+            "Kluczowy współtwórca pomagający rozwijać LorMusic i jego funkcje."
+        )
+    )
+    "supporter" -> LorBadgeStyle(
+        label = com.lormusic.app.model.betaText("Поддержавший проект", "Project Supporter", "Підтримав проєкт", "Projekt-Unterstützer", "Wspierający projekt"),
+        accent = Color(0xFFF26B8A),
+        fill = Color(0xFF2B121B),
+        description = com.lormusic.app.model.betaText(
+            "Выдаётся за ценную поддержку и вклад в развитие сообщества LorMusic.",
+            "Awarded for valuable support and contributions to the LorMusic community.",
+            "Видається за цінну підтримку та внесок у розвиток спільноти LorMusic.",
+            "Verliehen für wertvolle Unterstützung und Beiträge zur LorMusic-Community.",
+            "Przyznawana za cenne wsparcie i wkład w społeczność LorMusic."
+        )
+    )
+    "beta" -> LorBadgeStyle(
+        label = com.lormusic.app.model.betaText("Бета-тестер", "Beta Tester", "Бета-тестер", "Beta-Tester", "Beta-tester"),
+        accent = Color(0xFF36D38A),
+        fill = Color(0xFF0B281B),
+        description = com.lormusic.app.model.betaText(
+            "Участник тестирования новых версий LorMusic. Открывает доступ к разделу бета-функций.",
+            "Helps test upcoming LorMusic releases. Unlocks access to experimental beta features.",
+            "Учасник тестування нових версій LorMusic. Відкриває доступ до розділу бета-функцій.",
+            "Hilft beim Testen neuer LorMusic-Versionen. Schaltet experimentelle Beta-Funktionen frei.",
+            "Pomaga testować nowe wersje LorMusic. Odblokowuje dostęp do funkcji beta."
+        )
+    )
+    "cat_checkers" -> LorBadgeStyle(
+        label = com.lormusic.app.model.betaText("Обыграл кота в шашки", "Beat the Cat in Checkers", "Обіграв кота в шашки", "Katze in Dame besiegt", "Pokonał kota w warcaby"),
+        accent = Color(0xFFB388FF),
+        fill = Color(0xFF21123A),
+        subtitle = com.lormusic.app.model.betaText("ивент до 2 января", "event until Jan 2", "івент до 2 січня", "Event bis 2. Jan.", "wydarzenie do 2 sty"),
+        description = com.lormusic.app.model.betaText(
+            "Эксклюзивный новогодний значок за 5 побед над котом в мини-игре «Шашки» (доступен до 00:00 2 января).",
+            "Exclusive New Year badge earned for beating the cat 5 times in Checkers (available until Jan 2, 00:00).",
+            "Ексклюзивний новорічний значок за 5 перемог над котом у міні-грі «Шашки» (доступний до 00:00 2 січня).",
+            "Exklusives Neujahrsabzeichen für 5 Siege gegen die Katze in Dame (verfügbar bis 2. Januar, 00:00).",
+            "Ekskluzywna noworoczna odznaka za 5 zwycięstw z kotem w Warcabach (dostępna do 2 stycznia, 00:00)."
+        ),
+        santaHat = true
+    )
     else -> null
 }
 
@@ -47,6 +110,7 @@ private fun badgeStyleFor(id: String): LorBadgeStyle? = when (id.lowercase()) {
 fun LorBadgeEmblem(
     accent: Color,
     size: Dp = 18.dp,
+    santaHat: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Canvas(modifier = modifier.size(size)) {
@@ -70,6 +134,128 @@ fun LorBadgeEmblem(
         drawRoundRect(barColor, Offset(cx - bw * 2.1f, cy - h * 0.12f), Size(bw, h * 0.24f), cr)
         drawRoundRect(barColor, Offset(cx - bw * 0.5f, cy - h * 0.21f), Size(bw, h * 0.42f), cr)
         drawRoundRect(barColor, Offset(cx + bw * 1.1f, cy - h * 0.14f), Size(bw, h * 0.28f), cr)
+        if (santaHat) {
+            // Snug festive Santa hat perched on top-left lobe
+            val hatPath = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * 0.14f, h * 0.34f)
+                quadraticTo(w * 0.16f, h * 0.04f, w * 0.44f, h * 0.07f)
+                quadraticTo(w * 0.56f, h * 0.11f, w * 0.62f, h * 0.22f)
+                quadraticTo(w * 0.38f, h * 0.18f, w * 0.14f, h * 0.34f)
+                close()
+            }
+            drawPath(hatPath, color = Color(0xFFE53935))
+            // Soft curved white fur brim along the hat base
+            val brimPath = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * 0.16f, h * 0.34f)
+                quadraticTo(w * 0.38f, h * 0.19f, w * 0.61f, h * 0.23f)
+            }
+            drawPath(
+                path = brimPath,
+                color = Color.White,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = w * 0.11f,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
+            )
+            // White pom-pom hanging cleanly on the left tip
+            drawCircle(color = Color.White, radius = w * 0.095f, center = Offset(w * 0.11f, h * 0.37f))
+        }
+    }
+}
+
+@Composable
+private fun LorBadgeInfoDialog(
+    style: LorBadgeStyle,
+    onDismiss: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = colors.surfaceContainerHigh,
+            tonalElevation = 10.dp,
+            border = androidx.compose.foundation.BorderStroke(1.2.dp, style.accent.copy(alpha = 0.55f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                style.accent.copy(alpha = 0.16f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+                    .padding(horizontal = 24.dp, vertical = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(84.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(
+                                    style.accent.copy(alpha = 0.28f),
+                                    style.accent.copy(alpha = 0.04f)
+                                )
+                            )
+                        )
+                        .border(1.2.dp, style.accent.copy(alpha = 0.45f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LorBadgeEmblem(accent = style.accent, size = 50.dp, santaHat = style.santaHat)
+                }
+                Text(
+                    text = style.label,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                if (style.subtitle.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = style.fill,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, style.accent.copy(alpha = 0.65f))
+                    ) {
+                        Text(
+                            text = style.subtitle,
+                            color = style.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+                if (style.description.isNotBlank()) {
+                    Text(
+                        text = style.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Button(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = style.accent,
+                        contentColor = Color(0xFF101318)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = com.lormusic.app.model.betaText("Понятно", "Got it", "Зрозуміло", "Verstanden", "Rozumiem"),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -81,16 +267,18 @@ fun LorUserBadge(
     modifier: Modifier = Modifier
 ) {
     val style = badgeStyleFor(badgeId) ?: return
-    val context = androidx.compose.ui.platform.LocalContext.current
+    var showInfo by remember(badgeId) { mutableStateOf(false) }
+    if (showInfo) {
+        LorBadgeInfoDialog(style = style, onDismiss = { showInfo = false })
+    }
     if (compact) {
         LorBadgeEmblem(
             accent = style.accent,
             size = emblemSize,
+            santaHat = style.santaHat,
             modifier = modifier
                 .clip(CircleShape)
-                .clickable {
-                    android.widget.Toast.makeText(context, style.label, android.widget.Toast.LENGTH_SHORT).show()
-                }
+                .clickable { showInfo = true }
         )
         return
     }
@@ -99,18 +287,29 @@ fun LorUserBadge(
             .clip(RoundedCornerShape(50))
             .background(style.fill)
             .border(1.1.dp, style.accent.copy(alpha = 0.85f), RoundedCornerShape(50))
+            .clickable { showInfo = true }
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        LorBadgeEmblem(accent = style.accent, size = 18.dp)
-        Text(
-            text = style.label,
-            color = style.accent,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1
-        )
+        LorBadgeEmblem(accent = style.accent, size = 18.dp, santaHat = style.santaHat)
+        Column {
+            Text(
+                text = style.label,
+                color = style.accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+            if (style.subtitle.isNotBlank()) {
+                Text(
+                    text = style.subtitle,
+                    color = style.accent.copy(alpha = 0.65f),
+                    fontSize = 9.sp,
+                    maxLines = 1
+                )
+            }
+        }
     }
 }
 
@@ -134,6 +333,7 @@ fun LorUserBadgesRow(
         }
     }
 }
+
 
 fun parseHexColorOrNull(hex: String?): Color? {
     val clean = hex?.trim()?.removePrefix("#") ?: return null
@@ -206,7 +406,7 @@ fun NicknameColorPickerDialog(
 
     BlurredAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Цветной никнейм", fontWeight = FontWeight.Bold) },
+        title = { Text(com.lormusic.app.model.betaText("Цветной никнейм", "Colored nickname", "Кольоровий нікнейм", "Farbiger Spitzname", "Kolorowy nick"), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(
@@ -232,7 +432,11 @@ fun NicknameColorPickerDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    listOf("Обычный", "Цвет", "Градиент").forEachIndexed { idx, label ->
+                    listOf(
+                        com.lormusic.app.model.betaText("Обычный", "Default", "Звичайний", "Standard", "Zwykły"),
+                        com.lormusic.app.model.betaText("Цвет", "Color", "Колір", "Farbe", "Kolor"),
+                        com.lormusic.app.model.betaText("Градиент", "Gradient", "Градієнт", "Verlauf", "Gradient")
+                    ).forEachIndexed { idx, label ->
                         FilterChip(
                             selected = mode == idx,
                             onClick = { mode = idx },
@@ -244,7 +448,7 @@ fun NicknameColorPickerDialog(
 
                 if (mode >= 1) {
                     Text(
-                        text = if (mode == 2) "Первый цвет" else "Цвет никнейма",
+                        text = if (mode == 2) com.lormusic.app.model.lText("Первый цвет", "First color", "Перший колір", "Erste Farbe", "Pierwszy kolor") else com.lormusic.app.model.lText("Цвет никнейма", "Nickname color", "Колір нікнейму", "Nickname-Farbe", "Kolor pseudonimu"),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -252,7 +456,7 @@ fun NicknameColorPickerDialog(
                 }
                 if (mode == 2) {
                     Text(
-                        text = "Второй цвет",
+                        text = com.lormusic.app.model.betaText("Второй цвет", "Second color", "Другий колір", "Zweite Farbe", "Drugi kolor"),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -262,11 +466,11 @@ fun NicknameColorPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onApply(previewStart, previewEnd) }) {
-                Text("Применить", fontWeight = FontWeight.SemiBold)
+                Text(com.lormusic.app.model.betaText("Применить", "Apply", "Застосувати", "Anwenden", "Zastosuj"), fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextButton(onClick = onDismiss) { Text(com.lormusic.app.model.betaText(com.lormusic.app.model.betaText("Отмена", "Cancel", "Скасувати", "Abbrechen", "Anuluj"), "Cancel", "Скасувати", "Abbrechen", "Anuluj")) }
         }
     )
 }
@@ -296,6 +500,7 @@ private fun PaletteRow(selectedHex: String, onSelect: (String) -> Unit) {
         }
     }
 }
+
 
 @Composable
 fun QrCodeImage(
@@ -332,5 +537,159 @@ fun QrCodeImage(
                 CircularProgressIndicator(color = Color.Black)
             }
         }
+    }
+}
+
+fun profileBackgroundBrush(bgStart: String, bgEnd: String, defaultBg: Color): Brush {
+    val c1 = parseHexColorOrNull(bgStart)
+    val c2 = parseHexColorOrNull(bgEnd)
+    return when {
+        c1 != null && c2 != null -> Brush.verticalGradient(listOf(c1, c2))
+        c1 != null -> Brush.verticalGradient(listOf(c1, c1.copy(alpha = 0.85f)))
+        else -> Brush.verticalGradient(listOf(defaultBg, defaultBg))
+    }
+}
+
+private fun colorToHex(r: Int, g: Int, b: Int): String =
+    String.format("#%02X%02X%02X", r.coerceIn(0, 255), g.coerceIn(0, 255), b.coerceIn(0, 255))
+
+private fun hexToRgb(hex: String, fallback: Triple<Int, Int, Int>): Triple<Int, Int, Int> {
+    val clean = hex.trim().removePrefix("#")
+    if (clean.length != 6) return fallback
+    val v = clean.toIntOrNull(16) ?: return fallback
+    return Triple((v shr 16) and 0xFF, (v shr 8) and 0xFF, v and 0xFF)
+}
+
+@Composable
+fun ProfileBackgroundColorPickerDialog(
+    initialStart: String,
+    initialEnd: String,
+    onApply: (String, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val initialMode = when {
+        initialStart.isNotBlank() && initialEnd.isNotBlank() -> 2
+        initialStart.isNotBlank() -> 1
+        else -> 0
+    }
+    var mode by remember { mutableIntStateOf(initialMode) }
+    var activeSlot by remember { mutableIntStateOf(0) } // 0 = color1, 1 = color2
+
+    val rgb1Init = remember { hexToRgb(initialStart, Triple(28, 36, 62)) }
+    val rgb2Init = remember { hexToRgb(initialEnd, Triple(54, 22, 58)) }
+    var r1 by remember { mutableIntStateOf(rgb1Init.first) }
+    var g1 by remember { mutableIntStateOf(rgb1Init.second) }
+    var b1 by remember { mutableIntStateOf(rgb1Init.third) }
+
+    var r2 by remember { mutableIntStateOf(rgb2Init.first) }
+    var g2 by remember { mutableIntStateOf(rgb2Init.second) }
+    var b2 by remember { mutableIntStateOf(rgb2Init.third) }
+
+    val hex1 = colorToHex(r1, g1, b1)
+    val hex2 = colorToHex(r2, g2, b2)
+    val previewStart = if (mode == 0) "" else hex1
+    val previewEnd = if (mode == 2) hex2 else ""
+
+    BlurredAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(com.lormusic.app.model.betaText("Фон профиля", "Profile background", "Фон профілю", "Profilhintergrund", "Tło profilu"), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(74.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(profileBackgroundBrush(previewStart, previewEnd, MaterialTheme.colorScheme.background))
+                        .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(18.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = when (mode) {
+                            0 -> com.lormusic.app.model.lText("Стандартный фон", "Default background", "Стандартний фон", "Standard-Hintergrund", "Domyślne tło")
+                            1 -> hex1
+                            else -> "$hex1 → $hex2"
+                        },
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        com.lormusic.app.model.betaText("Обычный", "Default", "Звичайний", "Standard", "Zwykły"),
+                        com.lormusic.app.model.betaText("1 цвет", "1 color", "1 колір", "1 Farbe", "1 kolor"),
+                        com.lormusic.app.model.betaText("Градиент", "Gradient", "Градієнт", "Verlauf", "Gradient")
+                    ).forEachIndexed { idx, label ->
+                        FilterChip(
+                            selected = mode == idx,
+                            onClick = {
+                                mode = idx
+                                if (idx != 2) activeSlot = 0
+                            },
+                            label = { Text(label, fontSize = 11.sp, maxLines = 1) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                if (mode == 2) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = activeSlot == 0,
+                            onClick = { activeSlot = 0 },
+                            label = { Text("${com.lormusic.app.model.betaText("Цвет 1", "Color 1", "Колір 1", "Farbe 1", "Kolor 1")} ($hex1)", fontSize = 11.sp, maxLines = 1) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
+                            selected = activeSlot == 1,
+                            onClick = { activeSlot = 1 },
+                            label = { Text("${com.lormusic.app.model.betaText("Цвет 2", "Color 2", "Колір 2", "Farbe 2", "Kolor 2")} ($hex2)", fontSize = 11.sp, maxLines = 1) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                if (mode >= 1) {
+                    val curR = if (activeSlot == 0) r1 else r2
+                    val curG = if (activeSlot == 0) g1 else g2
+                    val curB = if (activeSlot == 0) b1 else b2
+
+                    RgbSliderRow("R", curR, Color(0xFFEF5350)) { v -> if (activeSlot == 0) r1 = v else r2 = v }
+                    RgbSliderRow("G", curG, Color(0xFF66BB6A)) { v -> if (activeSlot == 0) g1 = v else g2 = v }
+                    RgbSliderRow("B", curB, Color(0xFF42A5F5)) { v -> if (activeSlot == 0) b1 = v else b2 = v }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onApply(previewStart, previewEnd) }) {
+                Text(com.lormusic.app.model.betaText("Применить", "Apply", "Застосувати", "Anwenden", "Zastosuj"), fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(com.lormusic.app.model.betaText(com.lormusic.app.model.betaText("Отмена", "Cancel", "Скасувати", "Abbrechen", "Anuluj"), "Cancel", "Скасувати", "Abbrechen", "Anuluj")) }
+        }
+    )
+}
+
+@Composable
+private fun RgbSliderRow(label: String, value: Int, tint: Color, onChange: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, fontWeight = FontWeight.Bold, color = tint, modifier = Modifier.width(16.dp))
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onChange(it.toInt().coerceIn(0, 255)) },
+            valueRange = 0f..255f,
+            colors = SliderDefaults.colors(thumbColor = tint, activeTrackColor = tint),
+            modifier = Modifier.weight(1f)
+        )
+        Text(value.toString().padStart(3, ' '), fontSize = 12.sp, modifier = Modifier.width(30.dp))
     }
 }

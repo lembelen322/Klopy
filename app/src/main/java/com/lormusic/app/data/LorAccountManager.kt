@@ -16,6 +16,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+@androidx.compose.runtime.Immutable
 data class LorFavTrack(
     val id: String,
     val title: String,
@@ -28,6 +29,7 @@ data class LorFavTrack(
     val isRemoteSc: Boolean = false
 )
 
+@androidx.compose.runtime.Immutable
 data class LorUser(
     val id: String,
     val email: String,
@@ -44,14 +46,21 @@ data class LorUser(
     val nickColorStart: String = "",
     val nickColorEnd: String = "",
     val publicId: Int = 0,
-    val favTrack: LorFavTrack? = null
+    val favTrack: LorFavTrack? = null,
+    val profileBgStart: String = "",
+    val profileBgEnd: String = "",
+    val limitResets: Int = 1,
+    val checkersWins: Int = 0
 ) {
     val displayName: String
         get() = nickname.ifBlank { username.ifBlank { email.substringBefore("@").ifBlank { "LorMusic" } } }
     val hasBetaBadge: Boolean
         get() = badges.any { it.lowercase() in setOf("author", "coauthor", "beta") }
+    val hasAnyBadge: Boolean
+        get() = badges.isNotEmpty()
 }
 
+@androidx.compose.runtime.Immutable
 data class LorDeviceSession(
     val sessionId: String,
     val deviceName: String,
@@ -73,12 +82,15 @@ data class LorPublicUser(
     val nickColorStart: String = "",
     val nickColorEnd: String = "",
     val publicId: Int = 0,
-    val favTrack: LorFavTrack? = null
+    val favTrack: LorFavTrack? = null,
+    val profileBgStart: String = "",
+    val profileBgEnd: String = ""
 ) {
     val displayName: String
         get() = nickname.ifBlank { username.ifBlank { "LorMusic" } }
 }
 
+@androidx.compose.runtime.Immutable
 data class NewsComment(
     val id: String,
     val postId: String,
@@ -91,7 +103,31 @@ data class NewsComment(
     val identiconId: Int,
     val badges: List<String> = emptyList(),
     val nickColorStart: String = "",
-    val nickColorEnd: String = ""
+    val nickColorEnd: String = "",
+    val replyToId: String = "",
+    val replyToAuthor: String = "",
+    val replyToText: String = "",
+    val imageUrl: String = ""
+)
+
+@androidx.compose.runtime.Immutable
+data class LorPublicPlaylist(
+    val id: String,
+    val ownerId: String,
+    val name: String,
+    val description: String,
+    val coverUrl: String,
+    val tracks: List<com.lormusic.app.model.Song>,
+    val trackCount: Int,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val authorUsername: String,
+    val authorNickname: String,
+    val authorAvatarUrl: String,
+    val authorIdenticonId: Int,
+    val authorBadges: List<String> = emptyList(),
+    val authorNickColorStart: String = "",
+    val authorNickColorEnd: String = ""
 )
 
 data class SavedLorAccount(
@@ -233,6 +269,10 @@ object LorAccountManager {
                 .put("nick_color_start", user.nickColorStart)
                 .put("nick_color_end", user.nickColorEnd)
                 .put("public_id", user.publicId)
+                .put("profile_bg_start", user.profileBgStart)
+                .put("profile_bg_end", user.profileBgEnd)
+                .put("limit_resets", user.limitResets)
+                .put("checkers_wins", user.checkersWins)
                 .apply {
                     user.favTrack?.let { put("fav_track", encodeFavTrack(it)) }
                 }
@@ -292,7 +332,11 @@ object LorAccountManager {
         nickColorStart = o.optString("nick_color_start", ""),
         nickColorEnd = o.optString("nick_color_end", ""),
         publicId = o.optInt("public_id", 0),
-        favTrack = parseFavTrack(o.optJSONObject("fav_track"))
+        favTrack = parseFavTrack(o.optJSONObject("fav_track")),
+        profileBgStart = o.optString("profile_bg_start", ""),
+        profileBgEnd = o.optString("profile_bg_end", ""),
+        limitResets = o.optInt("limit_resets", 1),
+        checkersWins = o.optInt("checkers_wins", 0)
     )
 
     fun openOAuth(context: Context, provider: String) {
@@ -445,7 +489,9 @@ object LorAccountManager {
         bannerExt: String = "",
         clearAvatar: Boolean = false,
         nickColorStart: String? = null,
-        nickColorEnd: String? = null
+        nickColorEnd: String? = null,
+        profileBgStart: String? = null,
+        profileBgEnd: String? = null
     ): Result<LorUser> {
         val payload = JSONObject()
             .put("nickname", nickname.trim())
@@ -455,6 +501,8 @@ object LorAccountManager {
             .put("clear_avatar", clearAvatar)
             .put("nick_color_start", nickColorStart ?: currentUser?.nickColorStart.orEmpty())
             .put("nick_color_end", nickColorEnd ?: currentUser?.nickColorEnd.orEmpty())
+            .put("profile_bg_start", profileBgStart ?: currentUser?.profileBgStart.orEmpty())
+            .put("profile_bg_end", profileBgEnd ?: currentUser?.profileBgEnd.orEmpty())
         if (avatarBytes != null && avatarBytes.isNotEmpty()) {
             payload.put("avatar_b64", Base64.encodeToString(avatarBytes, Base64.NO_WRAP))
         }
@@ -613,7 +661,9 @@ object LorAccountManager {
                     nickColorStart = u.optString("nick_color_start", ""),
                     nickColorEnd = u.optString("nick_color_end", ""),
                     publicId = u.optInt("public_id", 0),
-                    favTrack = parseFavTrack(u.optJSONObject("fav_track"))
+                    favTrack = parseFavTrack(u.optJSONObject("fav_track")),
+                    profileBgStart = u.optString("profile_bg_start", ""),
+                    profileBgEnd = u.optString("profile_bg_end", "")
                 )
             } finally {
                 conn.disconnect()
@@ -649,7 +699,11 @@ object LorAccountManager {
                         identiconId = o.optInt("identicon_id", 1).coerceIn(1, 6),
                         badges = parseBadges(o),
                         nickColorStart = o.optString("nick_color_start", ""),
-                        nickColorEnd = o.optString("nick_color_end", "")
+                        nickColorEnd = o.optString("nick_color_end", ""),
+                        replyToId = o.optString("reply_to_id", ""),
+                        replyToAuthor = o.optString("reply_to_author", ""),
+                        replyToText = o.optString("reply_to_text", ""),
+                        imageUrl = o.optString("image_url", "")
                     )
                 }
             } finally {
@@ -658,9 +712,25 @@ object LorAccountManager {
         }.getOrDefault(emptyList())
     }
 
-    suspend fun postNewsComment(postId: String, text: String): Result<NewsComment> = withContext(Dispatchers.IO) {
+    suspend fun postNewsComment(
+        postId: String,
+        text: String,
+        replyToId: String = "",
+        replyToAuthor: String = "",
+        replyToText: String = "",
+        imageBytes: ByteArray? = null
+    ): Result<NewsComment> = withContext(Dispatchers.IO) {
         runCatching {
-            val res = postJson("/news/comments", JSONObject().put("post_id", postId).put("text", text.trim()), auth = true).getOrThrow()
+            val payload = JSONObject()
+                .put("post_id", postId)
+                .put("text", text.trim())
+                .put("reply_to_id", replyToId)
+                .put("reply_to_author", replyToAuthor)
+                .put("reply_to_text", replyToText)
+            if (imageBytes != null && imageBytes.isNotEmpty()) {
+                payload.put("image_b64", Base64.encodeToString(imageBytes, Base64.NO_WRAP))
+            }
+            val res = postJson("/news/comments", payload, auth = true).getOrThrow()
             val o = res.getJSONObject("comment")
             NewsComment(
                 id = o.optString("id"),
@@ -674,7 +744,214 @@ object LorAccountManager {
                 identiconId = o.optInt("identicon_id", 1).coerceIn(1, 6),
                 badges = parseBadges(o),
                 nickColorStart = o.optString("nick_color_start", ""),
-                nickColorEnd = o.optString("nick_color_end", "")
+                nickColorEnd = o.optString("nick_color_end", ""),
+                replyToId = o.optString("reply_to_id", ""),
+                replyToAuthor = o.optString("reply_to_author", ""),
+                replyToText = o.optString("reply_to_text", ""),
+                imageUrl = o.optString("image_url", "")
+            )
+        }
+    }
+
+    suspend fun searchUsers(query: String): List<LorPublicUser> = withContext(Dispatchers.IO) {
+        val origin = serverOrigin()
+        val q = query.trim().removePrefix("@")
+        if (origin.isBlank() || q.isBlank()) return@withContext emptyList()
+        runCatching {
+            val url = "$origin/users/search?q=${URLEncoder.encode(q, "UTF-8")}"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8000
+                readTimeout = 12000
+            }
+            try {
+                if (conn.responseCode != 200) return@runCatching emptyList()
+                val arr = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optJSONArray("users")
+                    ?: return@runCatching emptyList()
+                List(arr.length()) { i ->
+                    val u = arr.getJSONObject(i)
+                    LorPublicUser(
+                        id = u.optString("id"),
+                        username = u.optString("username"),
+                        nickname = u.optString("nickname"),
+                        bio = u.optString("bio"),
+                        avatarUrl = u.optString("avatar_url"),
+                        bannerUrl = u.optString("banner_url"),
+                        identiconId = u.optInt("identicon_id", 1).coerceIn(1, 6),
+                        createdAt = u.optLong("created_at", 0L),
+                        badges = parseBadges(u),
+                        nickColorStart = u.optString("nick_color_start", ""),
+                        nickColorEnd = u.optString("nick_color_end", ""),
+                        publicId = u.optInt("public_id", 0),
+                        favTrack = parseFavTrack(u.optJSONObject("fav_track")),
+                        profileBgStart = u.optString("profile_bg_start", ""),
+                        profileBgEnd = u.optString("profile_bg_end", "")
+                    )
+                }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun encodePublicTrack(song: com.lormusic.app.model.Song): JSONObject = JSONObject()
+        .put("id", song.id)
+        .put("title", song.title)
+        .put("artist", song.artist)
+        .put("album", song.album)
+        .put("durationMs", song.durationMs)
+        .put("uri", song.uri)
+        .put("coverColorSeed", song.coverColorSeed)
+        .put("albumArtUri", song.albumArtUri ?: "")
+        .put("isRemoteYt", song.isRemoteYt || song.id.startsWith("yt_") || song.uri.startsWith("yt://"))
+        .put("isRemoteSc", song.isRemoteSc || song.id.startsWith("sc_") || song.uri.startsWith("sc://"))
+
+    private fun parsePublicPlaylist(o: JSONObject): LorPublicPlaylist {
+        val arr = o.optJSONArray("tracks")
+        val tracks = if (arr != null) {
+            List(arr.length()) { i ->
+                val t = arr.getJSONObject(i)
+                val tid = t.optString("id")
+                val uri = t.optString("uri")
+                com.lormusic.app.model.Song(
+                    id = tid,
+                    title = t.optString("title", "Track"),
+                    artist = t.optString("artist", "Unknown"),
+                    album = t.optString("album", ""),
+                    durationMs = t.optLong("durationMs", 0L),
+                    uri = uri,
+                    coverColorSeed = t.optInt("coverColorSeed", tid.hashCode()),
+                    albumArtUri = t.optString("albumArtUri").takeIf { it.isNotBlank() },
+                    isLocal = false,
+                    isRemoteYt = t.optBoolean("isRemoteYt", tid.startsWith("yt_") || uri.startsWith("yt://")),
+                    isRemoteSc = t.optBoolean("isRemoteSc", tid.startsWith("sc_") || uri.startsWith("sc://"))
+                )
+            }
+        } else emptyList()
+        val badgesArr = o.optJSONArray("author_badges")
+        val badges = if (badgesArr != null) List(badgesArr.length()) { badgesArr.optString(it) }.filter { it.isNotBlank() } else emptyList()
+        return LorPublicPlaylist(
+            id = o.optString("id"),
+            ownerId = o.optString("owner_id"),
+            name = o.optString("name", "Playlist"),
+            description = o.optString("description", ""),
+            coverUrl = o.optString("cover_url", ""),
+            tracks = tracks,
+            trackCount = o.optInt("track_count", tracks.size),
+            createdAt = o.optLong("created_at", 0L),
+            updatedAt = o.optLong("updated_at", 0L),
+            authorUsername = o.optString("author_username", ""),
+            authorNickname = o.optString("author_nickname", "LorMusic"),
+            authorAvatarUrl = o.optString("author_avatar_url", ""),
+            authorIdenticonId = o.optInt("author_identicon_id", 1).coerceIn(1, 6),
+            authorBadges = badges,
+            authorNickColorStart = o.optString("author_nick_color_start", ""),
+            authorNickColorEnd = o.optString("author_nick_color_end", "")
+        )
+    }
+
+    suspend fun fetchPublicPlaylists(ownerId: String = ""): List<LorPublicPlaylist> = withContext(Dispatchers.IO) {
+        val origin = serverOrigin()
+        if (origin.isBlank()) return@withContext emptyList()
+        runCatching {
+            val suffix = if (ownerId.isNotBlank()) "?owner_id=${URLEncoder.encode(ownerId, "UTF-8")}" else ""
+            val conn = (URL("$origin/playlists/public$suffix").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8000
+                readTimeout = 12000
+            }
+            try {
+                if (conn.responseCode != 200) return@runCatching emptyList()
+                val arr = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optJSONArray("playlists")
+                    ?: return@runCatching emptyList()
+                List(arr.length()) { parsePublicPlaylist(arr.getJSONObject(it)) }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun createPublicPlaylist(
+        name: String,
+        description: String = "",
+        tracks: List<com.lormusic.app.model.Song> = emptyList()
+    ): Result<LorPublicPlaylist> = withContext(Dispatchers.IO) {
+        runCatching {
+            val arr = org.json.JSONArray()
+            tracks.forEach { arr.put(encodePublicTrack(it)) }
+            val body = JSONObject()
+                .put("name", name.trim())
+                .put("description", description.trim())
+                .put("tracks", arr)
+            val res = postJson("/playlists/public", body, auth = true).getOrThrow()
+            parsePublicPlaylist(res.getJSONObject("playlist"))
+        }
+    }
+
+    suspend fun addTrackToPublicPlaylist(
+        playlistId: String,
+        song: com.lormusic.app.model.Song
+    ): Result<LorPublicPlaylist> = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = JSONObject()
+                .put("playlist_id", playlistId)
+                .put("track", encodePublicTrack(song))
+            val res = postJson("/playlists/public/add-track", body, auth = true).getOrThrow()
+            parsePublicPlaylist(res.getJSONObject("playlist"))
+        }
+    }
+
+    suspend fun removeTrackFromPublicPlaylist(
+        playlistId: String,
+        trackId: String
+    ): Result<LorPublicPlaylist> = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = JSONObject()
+                .put("playlist_id", playlistId)
+                .put("track_id", trackId)
+            val res = postJson("/playlists/public/remove-track", body, auth = true).getOrThrow()
+            parsePublicPlaylist(res.getJSONObject("playlist"))
+        }
+    }
+
+    suspend fun deletePublicPlaylist(playlistId: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            postJson("/playlists/public/delete", JSONObject().put("playlist_id", playlistId), auth = true).isSuccess
+        }.getOrDefault(false)
+    }
+
+    suspend fun useLorraineLimitReset(context: Context): Result<Int> = withContext(Dispatchers.IO) {
+        postJson("/auth/lorraine/reset-limit", JSONObject(), auth = true).map { json ->
+            val remaining = json.optInt("limit_resets", 0)
+            val cur = currentUser
+            if (cur != null) {
+                val updated = cur.copy(limitResets = remaining)
+                withContext(Dispatchers.Main) {
+                    persist(context, token, updated)
+                }
+            }
+            com.lormusic.app.LorraineStore.resetLimitsNow(context)
+            remaining
+        }
+    }
+
+    data class CheckersWinResult(
+        val wins: Int,
+        val badgeAwarded: Boolean,
+        val resetAwarded: Boolean
+    )
+
+    suspend fun recordCheckersWin(context: Context): Result<CheckersWinResult> = withContext(Dispatchers.IO) {
+        postJson("/auth/checkers/win", JSONObject(), auth = true).map { json ->
+            val uObj = json.optJSONObject("user")
+            if (uObj != null) {
+                val user = parseUser(uObj)
+                withContext(Dispatchers.Main) { persist(context, token, user, uObj) }
+            }
+            CheckersWinResult(
+                wins = json.optInt("checkers_wins", 0),
+                badgeAwarded = json.optBoolean("badge_awarded", false),
+                resetAwarded = json.optBoolean("reset_awarded", false)
             )
         }
     }

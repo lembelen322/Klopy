@@ -83,7 +83,7 @@ object NewsUpdateNotifier {
                 if (arr.length() == 0) return@runCatching null
                 val obj = arr.getJSONObject(0)
                 val id = obj.optString("id")
-                val title = obj.optString("title").ifBlank { "Новая публикация LorMusic" }
+                val title = obj.optString("title").ifBlank { com.lormusic.app.model.lText("Новая публикация LorMusic", "New LorMusic post", "Нова публікація LorMusic", "Neuer LorMusic-Beitrag", "Nowy post LorMusic") }
                 val text = obj.optString("body").ifBlank { obj.optString("text") }
                 if (id.isBlank()) null else Triple(id, title, text)
             } finally {
@@ -109,7 +109,7 @@ object NewsUpdateNotifier {
         }
         val nm = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
-            val ch = NotificationChannel(CHANNEL_ID, "Новости LorMusic", NotificationManager.IMPORTANCE_DEFAULT)
+            val ch = NotificationChannel(CHANNEL_ID, com.lormusic.app.model.lText("Новости LorMusic", "LorMusic News", "Новини LorMusic", "LorMusic-Neuigkeiten", "Aktualności LorMusic"), NotificationManager.IMPORTANCE_DEFAULT)
             nm.createNotificationChannel(ch)
         }
         val openIntent = Intent(context, MainActivity::class.java).apply {
@@ -125,7 +125,7 @@ object NewsUpdateNotifier {
         val notif = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_lormusic)
             .setContentTitle(title)
-            .setContentText(body.take(120).ifBlank { "Откройте вкладку «Новости» в LorMusic" })
+            .setContentText(body.take(120).ifBlank { com.lormusic.app.model.lText("Откройте вкладку «Новости» в LorMusic", "Open the News tab in LorMusic", "Відкрийте вкладку «Новини» в LorMusic", "Öffne den Tab Neuigkeiten in LorMusic", "Otwórz kartę Aktualności w LorMusic") })
             .setStyle(NotificationCompat.BigTextStyle().bigText(body.take(300).ifBlank { title }))
             .setAutoCancel(true)
             .setContentIntent(pi)

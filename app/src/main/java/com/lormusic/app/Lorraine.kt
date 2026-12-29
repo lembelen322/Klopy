@@ -1,5 +1,6 @@
 package com.lormusic.app
 
+import com.lormusic.app.ui.ios.CircularProgressIndicator
 import com.lormusic.app.ui.icons.Icon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -28,6 +29,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PlayArrow
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -214,7 +217,8 @@ private suspend fun askLorraine(
             "Only reply with raw JSON when performing an app action: " +
             "{\"action\":\"glass\"} to open Liquid Glass, " +
             "{\"action\":\"playlist\",\"argument\":\"artist\"} to create an artist playlist, " +
-            "or {\"action\":\"play\",\"argument\":\"song title or artist\"} when the user asks to play/turn on a specific track or artist." +
+            "{\"action\":\"play\",\"argument\":\"song title or artist\"} when the user asks to play/turn on a specific track or artist, " +
+            "or {\"action\":\"send_track\",\"argument\":\"artist - song title\"} when the user asks to download, find, or send a song/track into the chat so they can play or save it locally." +
             if (extraSystem.isNotBlank()) "\n\n$extraSystem" else ""
 
         val messages = JSONArray().put(JSONObject().put("role", "system").put("content", baseSystem))
@@ -261,7 +265,13 @@ private suspend fun askLorraine(
             }
             connection.doOutput = true
             connection.outputStream.use { it.write(request.toString().toByteArray()) }
-            check(connection.responseCode in 200..299)
+            val statusCode = connection.responseCode
+            if (statusCode !in 200..299) {
+                val errBody = runCatching {
+                    connection.errorStream?.bufferedReader()?.use { it.readText() }
+                }.getOrNull().orEmpty().trim().take(320)
+                throw IllegalStateException("HTTP $statusCode${if (errBody.isNotBlank()) ": $errBody" else ""}")
+            }
             val envelope = connection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
             val raw = envelope.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim()
             parseModelOutput(raw)
@@ -303,6 +313,9 @@ internal fun LorraineScreen(
     nowPlayingInfo: String = "",
     librarySummary: String = "",
     playTrack: suspend (String) -> String? = { null },
+    onPlayChatTrack: (com.lormusic.app.model.Song) -> Unit = {},
+    onDownloadChatTrack: (com.lormusic.app.model.Song) -> Unit = {},
+    downloadingSongIds: Set<String> = emptySet(),
     playlist: suspend (String) -> Int
 ) {
     val labels = when (language) {
@@ -752,6 +765,32 @@ internal fun LorraineScreen(
                         }
                     }
                     val reply = when {
+                        answer.action == "send_track" || answer.action == "download_track" -> {
+                            val q = answer.argument.trim()
+                            val found = withContext(Dispatchers.IO) {
+                                runCatching { com.lormusic.app.data.YouTubeMusicRepository.searchYtMusic(q, 3).firstOrNull() }.getOrNull()
+                                    ?: runCatching { com.lormusic.app.data.SoundCloudRepository.searchSoundCloud(q, 3).firstOrNull() }.getOrNull()
+                            }
+                            if (found != null) {
+                                val encoded = encodeLorraineChatTrack(found)
+                                val caption = when (language) {
+                                    "ru" -> "Нашёл трек **${found.title}** — ${found.artist}. Можно послушать или скачать локально:"
+                                    "uk" -> "Знайшов трек **${found.title}** — ${found.artist}. Можна послухати або завантажити локально:"
+                                    "de" -> "Titel gefunden: **${found.title}** — ${found.artist}. Du kannst ihn abspielen oder lokal herunterladen:"
+                                    "pl" -> "Znaleziono utwór **${found.title}** — ${found.artist}. Możesz posłuchać lub pobrać lokalnie:"
+                                    else -> "Found **${found.title}** — ${found.artist}. Play or download locally:"
+                                }
+                                "$caption\n\n[[LOR_TRACK:$encoded]]"
+                            } else {
+                                when (language) {
+                                    "ru" -> "Не удалось найти трек «$q»."
+                                    "uk" -> "Не вдалося знайти трек «$q»."
+                                    "de" -> "Titel «$q» nicht gefunden."
+                                    "pl" -> "Nie znaleziono utworu «$q»."
+                                    else -> "Could not find track «$q»."
+                                }
+                            }
+                        }
                         answer.action == "play" && replaceIndex == null -> {
                             val played = playTrack(answer.argument)
                             if (played != null) {
@@ -797,8 +836,26 @@ internal fun LorraineScreen(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                feedback = labels[10]
+            } catch (e: Exception) {
+                val isAuthor = com.lormusic.app.data.LorAccountManager.currentUser?.badges?.any {
+                    it.equals("author", ignoreCase = true)
+                } == true
+                val errText = if (isAuthor) {
+                    val reason = buildString {
+                        append(e::class.java.simpleName)
+                        if (!e.message.isNullOrBlank()) {
+                            append(": ")
+                            append(e.message!!.take(360))
+                        }
+                    }
+                    "${labels[10]}\n\n`[Автор · Причина]` $reason"
+                } else {
+                    labels[10]
+                }
+                val errMessage = Turn("assistant", errText, false)
+                saveTurns(if (replaceIndex == null) turns + errMessage else turns.toMutableList().apply {
+                    if (replaceIndex in indices) this[replaceIndex] = errMessage else add(errMessage)
+                })
             } finally {
                 busy = false
                 busyStatus = LorraineStatus.NONE
@@ -1251,21 +1308,77 @@ internal fun LorraineScreen(
                                                     }
                                                 }
                                             } else {
+                                                val (cleanMsgText, embeddedTracks) = remember(turn.content) { extractLorraineChatTracks(turn.content) }
                                                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                    LorraineMarkdown(turn.content, copy = {
-                                                        context.getSystemService(ClipboardManager::class.java)
-                                                            .setPrimaryClip(ClipData.newPlainText("Lorraine", it))
-                                                    }, save = { type, code ->
-                                                        val extension = when (type.lowercase()) {
-                                                            "python", "py" -> "py"
-                                                            "bash", "sh" -> "sh"
-                                                            "javascript", "js" -> "js"
-                                                            "kotlin", "kt" -> "kt"
-                                                            "json", "csv", "html", "css", "md" -> type.lowercase()
-                                                            else -> "txt"
+                                                    if (cleanMsgText.isNotBlank()) {
+                                                        LorraineMarkdown(cleanMsgText, copy = {
+                                                            context.getSystemService(ClipboardManager::class.java)
+                                                                .setPrimaryClip(ClipData.newPlainText("Lorraine", it))
+                                                        }, save = { type, code ->
+                                                            val extension = when (type.lowercase()) {
+                                                                "python", "py" -> "py"
+                                                                "bash", "sh" -> "sh"
+                                                                "javascript", "js" -> "js"
+                                                                "kotlin", "kt" -> "kt"
+                                                                "json", "csv", "html", "css", "md" -> type.lowercase()
+                                                                else -> "txt"
+                                                            }
+                                                            downloadFile(extension, code)
+                                                        })
+                                                    }
+                                                    embeddedTracks.forEach { track ->
+                                                        val isDownloading = downloadingSongIds.contains(track.id)
+                                                        Surface(
+                                                            shape = RoundedCornerShape(18.dp),
+                                                            color = colors.surfaceContainerHigh,
+                                                            border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.35f)),
+                                                            modifier = Modifier.fillMaxWidth()
+                                                        ) {
+                                                            Row(
+                                                                modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                            ) {
+                                                                com.lormusic.app.ui.components.SongArtwork(
+                                                                    seed = track.coverColorSeed,
+                                                                    albumArtUri = track.albumArtUri,
+                                                                    songUri = track.uri,
+                                                                    cornerRadius = 12.dp,
+                                                                    modifier = Modifier.size(48.dp)
+                                                                )
+                                                                Column(modifier = Modifier.weight(1f)) {
+                                                                    Text(
+                                                                        text = track.title,
+                                                                        style = MaterialTheme.typography.titleSmall,
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis,
+                                                                        color = colors.onSurface
+                                                                    )
+                                                                    Text(
+                                                                        text = track.artist,
+                                                                        style = MaterialTheme.typography.bodySmall,
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis,
+                                                                        color = colors.onSurfaceVariant
+                                                                    )
+                                                                }
+                                                                IconButton(onClick = { onPlayChatTrack(track) }) {
+                                                                    Icon(Icons.Filled.PlayArrow, null, tint = colors.primary)
+                                                                }
+                                                                FilledTonalIconButton(
+                                                                    enabled = !isDownloading,
+                                                                    onClick = { onDownloadChatTrack(track) }
+                                                                ) {
+                                                                    if (isDownloading) {
+                                                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                                                    } else {
+                                                                        Icon(Icons.Filled.Download, null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                                                                    }
+                                                                }
+                                                            }
                                                         }
-                                                        downloadFile(extension, code)
-                                                    })
+                                                    }
                                                     if (turn.remoteImages.isNotEmpty()) {
                                                         androidx.compose.foundation.lazy.LazyRow(
                                                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1688,7 +1801,9 @@ internal fun LorraineScreen(
                                         else -> "5-day limit reached · Full reset in $resetDur"
                                     }
                                 }
-                                Row(
+                                val availableResets = com.lormusic.app.data.LorAccountManager.currentUser?.limitResets ?: 0
+                                var resettingNow by remember { mutableStateOf(false) }
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(bottom = 10.dp)
@@ -1696,21 +1811,54 @@ internal fun LorraineScreen(
                                         .background(colors.surfaceContainerHigh.copy(alpha = 0.85f))
                                         .clickable { showLimitsSheet = true }
                                         .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.ErrorOutline,
-                                        contentDescription = null,
-                                        tint = colors.error,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        text = limitMsg,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.onSurfaceVariant,
-                                        maxLines = 2
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.ErrorOutline,
+                                            contentDescription = null,
+                                            tint = colors.error,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = limitMsg,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.onSurfaceVariant,
+                                            maxLines = 2
+                                        )
+                                    }
+                                    if (availableResets > 0 && com.lormusic.app.data.LorAccountManager.isLoggedIn) {
+                                        Button(
+                                            enabled = !resettingNow,
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                            onClick = {
+                                                resettingNow = true
+                                                scope.launch {
+                                                    com.lormusic.app.data.LorAccountManager.useLorraineLimitReset(context)
+                                                        .onSuccess {
+                                                            nowMs = System.currentTimeMillis()
+                                                        }
+                                                    resettingNow = false
+                                                }
+                                            }
+                                        ) {
+                                            Text(
+                                                text = when (language) {
+                                                    "ru" -> "Сбросить лимит (доступно: $availableResets)"
+                                                    "kk" -> "Лимитті сбростау (қалды: $availableResets)"
+                                                    "uk" -> "Скинути ліміт (доступно: $availableResets)"
+                                                    "de" -> "Limit zurücksetzen (verfügbar: $availableResets)"
+                                                    "pl" -> "Resetuj limit (dostępne: $availableResets)"
+                                                    else -> "Reset limit (available: $availableResets)"
+                                                },
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
                                 }
                             }
                             val fileLabel = beta190Text("Выбрать файл", "Choose file", "Вибрати файл", "Datei auswählen", "Wybierz plik")
@@ -1989,4 +2137,53 @@ private fun NewChatIcon(color: Color, modifier: Modifier = Modifier) {
         val penEnd = androidx.compose.ui.geometry.Offset(size.width * 0.86f, size.height * 0.14f)
         drawLine(color = color, start = penStart, end = penEnd, strokeWidth = stroke.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
+}
+
+private fun encodeLorraineChatTrack(song: com.lormusic.app.model.Song): String {
+    val o = JSONObject()
+        .put("id", song.id)
+        .put("title", song.title)
+        .put("artist", song.artist)
+        .put("album", song.album)
+        .put("durationMs", song.durationMs)
+        .put("uri", song.uri)
+        .put("coverColorSeed", song.coverColorSeed)
+        .put("albumArtUri", song.albumArtUri ?: "")
+        .put("isRemoteYt", song.isRemoteYt || song.id.startsWith("yt_") || song.uri.startsWith("yt://"))
+        .put("isRemoteSc", song.isRemoteSc || song.id.startsWith("sc_") || song.uri.startsWith("sc://"))
+    return android.util.Base64.encodeToString(o.toString().toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
+}
+
+private val LOR_TRACK_REGEX = Regex("\\[\\[LOR_TRACK:([A-Za-z0-9+/=_-]+)]]")
+
+private fun extractLorraineChatTracks(raw: String): Pair<String, List<com.lormusic.app.model.Song>> {
+    val tracks = mutableListOf<com.lormusic.app.model.Song>()
+    val cleaned = LOR_TRACK_REGEX.replace(raw) { m ->
+        runCatching {
+            val b64 = m.groupValues[1]
+            val json = String(android.util.Base64.decode(b64, android.util.Base64.DEFAULT), Charsets.UTF_8)
+            val o = JSONObject(json)
+            val tid = o.optString("id")
+            val uri = o.optString("uri")
+            if (tid.isNotBlank() && uri.isNotBlank()) {
+                tracks.add(
+                    com.lormusic.app.model.Song(
+                        id = tid,
+                        title = o.optString("title", "Track"),
+                        artist = o.optString("artist", "Unknown"),
+                        album = o.optString("album", ""),
+                        durationMs = o.optLong("durationMs", 0L),
+                        uri = uri,
+                        coverColorSeed = o.optInt("coverColorSeed", tid.hashCode()),
+                        albumArtUri = o.optString("albumArtUri").takeIf { it.isNotBlank() },
+                        isLocal = false,
+                        isRemoteYt = o.optBoolean("isRemoteYt", tid.startsWith("yt_")),
+                        isRemoteSc = o.optBoolean("isRemoteSc", tid.startsWith("sc_"))
+                    )
+                )
+            }
+        }
+        ""
+    }.trim()
+    return cleaned to tracks
 }

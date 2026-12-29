@@ -1,6 +1,7 @@
 package com.lormusic.app
 
 import android.content.Context
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -180,6 +181,18 @@ object LorraineStore {
     fun reloadForAccount(context: Context) {
         loadedAccountKey = ""
         ensureLoaded(context)
+    }
+
+    fun resetLimitsNow(context: Context) {
+        ensureLoaded(context)
+        shortUsedTokens = 0
+        shortWindowResetAt = 0L
+        longUsedTokens = 0
+        longWindowResetAt = 0L
+        persistLimits(context)
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            com.lormusic.app.data.LorCloudSync.pushLorraineLimits(context)
+        }
     }
 
     private fun persistLimits(context: Context) {
