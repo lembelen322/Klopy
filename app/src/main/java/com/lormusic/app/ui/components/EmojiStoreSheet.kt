@@ -41,14 +41,7 @@ data class EmojiStoreItem(
     val previewPath: String
 )
 
-private fun emojiStoreOrigin(): String {
-    val ep = BuildConfig.LORRAINE_ENDPOINT.trim()
-    if (ep.isBlank()) return ""
-    return runCatching {
-        val u = URL(ep)
-        "${u.protocol}://${u.authority}"
-    }.getOrDefault("")
-}
+private fun emojiStoreOrigin(): String = com.lormusic.app.data.LorAccountManager.serverOrigin()
 
 private fun formatEmojiSize(bytes: Long, lang: String): String {
     val mb = bytes / (1024.0 * 1024.0)

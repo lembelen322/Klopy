@@ -56,6 +56,7 @@ import com.lormusic.app.model.AppLanguage
 import com.lormusic.app.ui.components.LegacyScreenHeader
 import com.lormusic.app.ui.components.LocalBottomControlsHeight
 import com.lormusic.app.ui.components.appBackdropSource
+import com.lormusic.app.ui.components.beneathFullscreen
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.Dispatchers
@@ -320,7 +321,8 @@ fun NewsScreen(
     onOpenUserProfile: (String) -> Unit = {},
     currentPlayingSongId: String? = null,
     isCurrentlyPlaying: Boolean = false,
-    onPlayFavTrack: (com.lormusic.app.data.LorFavTrack) -> Unit = {}
+    onPlayFavTrack: (com.lormusic.app.data.LorFavTrack) -> Unit = {},
+    onPauseMusic: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -357,7 +359,7 @@ fun NewsScreen(
         else -> "News"
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().beneathFullscreen(openCommentsEntry != null)) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -520,6 +522,7 @@ fun NewsScreen(
         ) {
             NewsCommentsFullScreen(
                 entry = activeEntry,
+                appLanguageCode = lang,
                 enableBlur = enableBlur,
                 useLiquidGlass = useLiquidGlass,
                 onOpenUserProfile = { uid ->
@@ -530,6 +533,7 @@ fun NewsScreen(
                 currentPlayingSongId = currentPlayingSongId,
                 isCurrentlyPlaying = isCurrentlyPlaying,
                 onPlayFavTrack = onPlayFavTrack,
+                onPauseMusic = onPauseMusic,
                 onClose = { openCommentsEntry = null }
             )
         }

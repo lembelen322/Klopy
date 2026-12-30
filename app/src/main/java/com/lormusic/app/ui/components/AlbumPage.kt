@@ -185,31 +185,36 @@ fun AlbumTrackRow(
     badge: (@Composable () -> Unit)? = null,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
-    val line = ink.copy(alpha = .16f)
+    val line = ink.copy(alpha = .12f)
     Row(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .drawBehind {
-                drawRect(line, topLeft = androidx.compose.ui.geometry.Offset(48.dp.toPx(), size.height - 1f),
-                    size = androidx.compose.ui.geometry.Size(size.width - 76.dp.toPx(), 1f))
+                val stroke = 0.5.dp.toPx()
+                drawLine(line, start = androidx.compose.ui.geometry.Offset(48.dp.toPx(), size.height - stroke / 2f),
+                    end = androidx.compose.ui.geometry.Offset(size.width - 16.dp.toPx(), size.height - stroke / 2f),
+                    strokeWidth = stroke)
             }
-            .heightIn(min = 55.7.dp)
-            .padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            .heightIn(min = 50.dp)
+            .padding(start = 18.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(28.dp)) {
-            if (current && playing) AnimatedEqualizerBars(Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
-            else Text("$number", color = if (current) MaterialTheme.colorScheme.primary else ink.copy(alpha = .5f),
-                fontSize = if (number > 99) 14.sp else 19.sp, maxLines = 1)
+        Box(Modifier.width(30.dp)) {
+            if (current && playing) AnimatedEqualizerBars(Modifier.size(16.dp), MaterialTheme.colorScheme.primary)
+            else Text("$number", color = if (current) MaterialTheme.colorScheme.primary else ink.copy(alpha = .45f),
+                fontSize = if (number > 99) 13.sp else 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
         Column(Modifier.weight(1f)) {
-            Text(song.title, color = if (current) MaterialTheme.colorScheme.primary else ink, fontSize = 19.sp, letterSpacing = .01.sp,
+            Text(song.title, color = if (current) MaterialTheme.colorScheme.primary else ink,
+                fontSize = 16.sp, letterSpacing = (-0.25).sp,
+                fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (showArtist) Text(song.artist, color = ink.copy(alpha = .6f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (showArtist) Text(song.artist, color = ink.copy(alpha = .56f), fontSize = 13.5.sp,
+                letterSpacing = (-0.1).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         badge?.let { Spacer(Modifier.width(8.dp)); it() }
-        AlbumMenu(actions, Modifier.size(44.dp))
+        AlbumMenu(actions, Modifier.size(38.dp))
     }
 }
 

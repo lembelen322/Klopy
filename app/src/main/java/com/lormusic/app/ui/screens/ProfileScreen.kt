@@ -2,6 +2,7 @@ package com.lormusic.app.ui.screens
 
 import com.lormusic.app.ui.ios.Switch
 import com.lormusic.app.ui.icons.Icon
+import androidx.compose.ui.graphics.asImageBitmap
 import com.lormusic.app.ui.components.BlurredAlertDialog as AlertDialog
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -386,7 +387,11 @@ internal fun ProfileScreen(
                 @Composable
                 fun SettingsDivider() {
                     if (!betaHideDividers) {
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 60.dp),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+                        )
                     }
                 }
 
@@ -429,23 +434,10 @@ internal fun ProfileScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Column {
-                            ListItem(
-                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                headlineContent = { Text(strings.betaSeparateHeaderBubblesTitle) },
-                                supportingContent = { Text(strings.betaSeparateHeaderBubblesDesc) },
-                                leadingContent = { Icon(Icons.Filled.BubbleChart, contentDescription = null) },
-                                trailingContent = {
-                                    Switch(
-                                        checked = betaSeparateHeaderBubbles,
-                                        onCheckedChange = onToggleBetaSeparateHeaderBubbles
-                                    )
-                                }
-                            )
-                            SettingsDivider()
                             val newYearEnabled = remember(context) { com.lormusic.app.ui.components.newYearModePreference(context) }
                             ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -626,6 +618,307 @@ internal fun ProfileScreen(
                                     }
                                 )
                             }
+                            run {
+                                SettingsDivider()
+                                val wpModeState = remember(context) { com.lormusic.app.ui.components.chatWallpaperModePreference(context) }
+                                var showWpDialog by remember { mutableStateOf(false) }
+                                var showWpPicker by remember { mutableStateOf(false) }
+                                val wpScope = rememberCoroutineScope()
+                                val wpSubtitle = when (wpModeState.value) {
+                                    "custom" -> beta190Text("Своё фото · нажмите для изменения", "Custom photo · tap to change", "Власне фото · натисніть для зміни", "Eigenes Foto · zum Ändern tippen", "Własne zdjęcie · dotknij, aby zmienić")
+                                    "none" -> beta190Text("Выключен (однотонный)", "Off (solid color)", "Вимкнено (однотонний)", "Aus (einfarbig)", "Wyłączone (jednolity kolor)")
+                                    else -> beta190Text("Стандартные обои LorMusic", "Default LorMusic wallpaper", "Стандартні шпалери LorMusic", "Standard-LorMusic-Hintergrund", "Domyślna tapeta LorMusic")
+                                }
+                                ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                    headlineContent = {
+                                        Text(beta190Text("Фон комментариев", "Comments wallpaper", "Фон коментарів", "Kommentar-Hintergrund", "Tło komentarzy"))
+                                    },
+                                    supportingContent = { Text(wpSubtitle) },
+                                    leadingContent = { Icon(Icons.Filled.Wallpaper, contentDescription = null) },
+                                    modifier = Modifier.clickable { showWpDialog = true }
+                                )
+                                if (showWpDialog) {
+                                    val wpRevState = remember(context) { com.lormusic.app.ui.components.chatWallpaperRevisionPreference(context) }
+                                    val isDarkPreview = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                                    val customPreviewBmp = remember(wpModeState.value, wpRevState.value) {
+                                        val f = com.lormusic.app.ui.components.customChatWallpaperFile(context)
+                                        if (f.exists()) runCatching { android.graphics.BitmapFactory.decodeFile(f.absolutePath) }.getOrNull() else null
+                                    }
+                                    com.lormusic.app.ui.components.BlurredAlertDialog(
+                                        onDismissRequest = { showWpDialog = false },
+                                        title = {
+                                            Text(
+                                                beta190Text("Фон комментариев", "Comments wallpaper", "Фон коментарів", "Kommentar-Hintergrund", "Tło komentarzy"),
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        },
+                                        text = {
+                                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                                // Live chat preview card
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(176.dp)
+                                                        .clip(RoundedCornerShape(20.dp))
+                                                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                                                ) {
+                                                    when {
+                                                        wpModeState.value == "custom" && customPreviewBmp != null -> {
+                                                            androidx.compose.foundation.Image(
+                                                                bitmap = customPreviewBmp.asImageBitmap(),
+                                                                contentDescription = null,
+                                                                contentScale = ContentScale.Crop,
+                                                                modifier = Modifier.fillMaxSize()
+                                                            )
+                                                        }
+                                                        wpModeState.value != "none" -> {
+                                                            androidx.compose.foundation.Image(
+                                                                painter = androidx.compose.ui.res.painterResource(
+                                                                    id = if (isDarkPreview) com.lormusic.app.R.drawable.bg_chat_dark else com.lormusic.app.R.drawable.bg_chat_light
+                                                                ),
+                                                                contentDescription = null,
+                                                                contentScale = ContentScale.Crop,
+                                                                modifier = Modifier.fillMaxSize()
+                                                            )
+                                                        }
+                                                        else -> {
+                                                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                                                        }
+                                                    }
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .fillMaxSize()
+                                                            .padding(12.dp),
+                                                        verticalArrangement = Arrangement.Bottom
+                                                    ) {
+                                                        Surface(
+                                                            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 5.dp),
+                                                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                            modifier = Modifier.align(Alignment.Start)
+                                                        ) {
+                                                            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                                                Text(
+                                                                    text = beta190Text("Как тебе новый фон?", "How's the new wallpaper?", "Як тобі новий фон?", "Wie gefällt dir der Hintergrund?", "Jak ci się podoba tło?"),
+                                                                    style = MaterialTheme.typography.bodySmall,
+                                                                    color = MaterialTheme.colorScheme.onSurface
+                                                                )
+                                                            }
+                                                        }
+                                                        Spacer(Modifier.height(6.dp))
+                                                        Surface(
+                                                            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 5.dp),
+                                                            color = if (isDarkPreview) Color(0xFF2D313A) else MaterialTheme.colorScheme.primaryContainer,
+                                                            modifier = Modifier.align(Alignment.End)
+                                                        ) {
+                                                            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                                                Text(
+                                                                    text = beta190Text("Выглядит топово!", "Looks awesome!", "Виглядає топово!", "Sieht super aus!", "Wygląda świetnie!"),
+                                                                    style = MaterialTheme.typography.bodySmall,
+                                                                    color = if (isDarkPreview) Color.White else MaterialTheme.colorScheme.onPrimaryContainer
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+
+                                                // Visual thumbnail selector row
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    // 1. Default wallpaper thumbnail
+                                                    val defSelected = wpModeState.value == "default"
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(14.dp))
+                                                            .clickable { com.lormusic.app.ui.components.setChatWallpaperMode(context, "default") }
+                                                            .padding(2.dp)
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .height(68.dp)
+                                                                .clip(RoundedCornerShape(12.dp))
+                                                                .border(
+                                                                    width = if (defSelected) 2.dp else 1.dp,
+                                                                    color = if (defSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                                                    shape = RoundedCornerShape(12.dp)
+                                                                )
+                                                        ) {
+                                                            androidx.compose.foundation.Image(
+                                                                painter = androidx.compose.ui.res.painterResource(
+                                                                    id = if (isDarkPreview) com.lormusic.app.R.drawable.bg_chat_dark else com.lormusic.app.R.drawable.bg_chat_light
+                                                                ),
+                                                                contentDescription = null,
+                                                                contentScale = ContentScale.Crop,
+                                                                modifier = Modifier.fillMaxSize()
+                                                            )
+                                                            if (defSelected) {
+                                                                Icon(
+                                                                    Icons.Filled.CheckCircle,
+                                                                    null,
+                                                                    tint = MaterialTheme.colorScheme.primary,
+                                                                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp)
+                                                                )
+                                                            }
+                                                        }
+                                                        Text(
+                                                            beta190Text("Стандарт", "Default", "Стандарт", "Standard", "Domyślne"),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = if (defSelected) FontWeight.Bold else FontWeight.Normal,
+                                                            maxLines = 1
+                                                        )
+                                                    }
+
+                                                    // 2. Custom photo thumbnail
+                                                    val customSelected = wpModeState.value == "custom"
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(14.dp))
+                                                            .clickable { showWpPicker = true }
+                                                            .padding(2.dp)
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .height(68.dp)
+                                                                .clip(RoundedCornerShape(12.dp))
+                                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                                                .border(
+                                                                    width = if (customSelected) 2.dp else 1.dp,
+                                                                    color = if (customSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                                                    shape = RoundedCornerShape(12.dp)
+                                                                ),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            if (customPreviewBmp != null) {
+                                                                androidx.compose.foundation.Image(
+                                                                    bitmap = customPreviewBmp.asImageBitmap(),
+                                                                    contentDescription = null,
+                                                                    contentScale = ContentScale.Crop,
+                                                                    modifier = Modifier.fillMaxSize()
+                                                                )
+                                                            }
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(30.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(Color.Black.copy(alpha = 0.45f)),
+                                                                contentAlignment = Alignment.Center
+                                                            ) {
+                                                                Icon(Icons.Filled.PhotoLibrary, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                                            }
+                                                            if (customSelected) {
+                                                                Icon(
+                                                                    Icons.Filled.CheckCircle,
+                                                                    null,
+                                                                    tint = MaterialTheme.colorScheme.primary,
+                                                                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp)
+                                                                )
+                                                            }
+                                                        }
+                                                        Text(
+                                                            beta190Text("Своё фото", "Custom", "Своє фото", "Eigenes", "Własne"),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = if (customSelected) FontWeight.Bold else FontWeight.Normal,
+                                                            maxLines = 1
+                                                        )
+                                                    }
+
+                                                    // 3. Solid / None thumbnail
+                                                    val noneSelected = wpModeState.value == "none"
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clip(RoundedCornerShape(14.dp))
+                                                            .clickable { com.lormusic.app.ui.components.setChatWallpaperMode(context, "none") }
+                                                            .padding(2.dp)
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .height(68.dp)
+                                                                .clip(RoundedCornerShape(12.dp))
+                                                                .background(MaterialTheme.colorScheme.background)
+                                                                .border(
+                                                                    width = if (noneSelected) 2.dp else 1.dp,
+                                                                    color = if (noneSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                                                    shape = RoundedCornerShape(12.dp)
+                                                                ),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Icon(Icons.Filled.HideImage, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                                                            if (noneSelected) {
+                                                                Icon(
+                                                                    Icons.Filled.CheckCircle,
+                                                                    null,
+                                                                    tint = MaterialTheme.colorScheme.primary,
+                                                                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp)
+                                                                )
+                                                            }
+                                                        }
+                                                        Text(
+                                                            beta190Text("Без обоев", "None", "Без шпалер", "Keine", "Brak"),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = if (noneSelected) FontWeight.Bold else FontWeight.Normal,
+                                                            maxLines = 1
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        confirmButton = {
+                                            TextButton(onClick = { showWpDialog = false }) {
+                                                Text(beta190Text("Готово", "Done", "Готово", "Fertig", "Gotowe"), fontWeight = FontWeight.SemiBold)
+                                            }
+                                        }
+                                    )
+                                }
+                                if (showWpPicker) {
+                                    com.lormusic.app.ImagePicker(
+                                        language = beta190Text("ru", "en", "uk", "de", "pl"),
+                                        allowVideo = false,
+                                        close = { showWpPicker = false },
+                                        choose = { uri, _ ->
+                                            showWpPicker = false
+                                            wpScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                                runCatching {
+                                                    context.contentResolver.openInputStream(uri)?.use { ins ->
+                                                        val bmp = android.graphics.BitmapFactory.decodeStream(ins) ?: return@use
+                                                        val maxDim = 2048
+                                                        val scale = minOf(1f, maxDim.toFloat() / maxOf(bmp.width, bmp.height).coerceAtLeast(1))
+                                                        val outBmp = if (scale < 1f) {
+                                                            android.graphics.Bitmap.createScaledBitmap(
+                                                                bmp,
+                                                                (bmp.width * scale).toInt().coerceAtLeast(1),
+                                                                (bmp.height * scale).toInt().coerceAtLeast(1),
+                                                                true
+                                                            )
+                                                        } else bmp
+                                                        val outFile = com.lormusic.app.ui.components.customChatWallpaperFile(context)
+                                                        java.io.FileOutputStream(outFile).use { fos ->
+                                                            outBmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, fos)
+                                                        }
+                                                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                                            com.lormusic.app.ui.components.setChatWallpaperMode(context, "custom")
+                                                            com.lormusic.app.ui.components.bumpChatWallpaperRevision(context)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
+                            }
                             if (com.lormusic.app.ui.theme.EmojiFont.supported) {
                                 SettingsDivider()
                                 val emojiScope = rememberCoroutineScope()
@@ -756,7 +1049,7 @@ internal fun ProfileScreen(
                 @Composable
                 fun MaterialYouContent() {
                     Spacer(Modifier.height(8.dp))
-                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Column {
                             ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -836,7 +1129,7 @@ internal fun ProfileScreen(
                 @Composable
                 fun NavigationContent() {
                     val predictiveBack = remember { com.lormusic.app.ui.components.predictiveBackPreference(context) }
-                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Column {
                             ListItem(
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -929,7 +1222,7 @@ internal fun ProfileScreen(
                     Spacer(Modifier.height(12.dp))
 
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Column {
@@ -1088,7 +1381,7 @@ internal fun ProfileScreen(
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    Surface(shape=RoundedCornerShape(24.dp),color=MaterialTheme.colorScheme.surfaceContainerLow){
+                    Surface(shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surfaceContainerLow){
                         Column {
                             com.lormusic.app.ui.components.ServiceNavOrderEditor(
                                 beta190Text("Библиотека песен LorMusic", "LorMusic Music Library", "Бібліотека пісень LorMusic", "LorMusic-Musikbibliothek", "Biblioteka utworów LorMusic"),
@@ -1106,7 +1399,7 @@ internal fun ProfileScreen(
                 fun PlaybackContent() {
                     Spacer(Modifier.height(8.dp))
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Column {
@@ -1121,19 +1414,6 @@ internal fun ProfileScreen(
                                     mixEnabled = it
                                     mixPrefs.edit().putBoolean("enabled", it).apply()
                                 }) }
-                            )
-                            SettingsDivider()
-                            ListItem(
-                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                headlineContent = { Text(strings.betaDynamicPlaybackContextTitle) },
-                                supportingContent = { Text(strings.betaDynamicPlaybackContextDesc) },
-                                leadingContent = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
-                                trailingContent = {
-                                    Switch(
-                                        checked = betaDynamicPlaybackContext,
-                                        onCheckedChange = onToggleBetaDynamicPlaybackContext
-                                    )
-                                }
                             )
                             SettingsDivider()
                             ListItem(
@@ -1153,19 +1433,6 @@ internal fun ProfileScreen(
                                 },
                                 leadingContent = { Icon(Icons.Outlined.SpatialAudio, contentDescription = null) },
                                 modifier = Modifier.clickable { showEffectsSheet = true }
-                            )
-                            SettingsDivider()
-                            ListItem(
-                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                headlineContent = { Text(strings.playerSwipeTitle) },
-                                supportingContent = { Text(strings.playerSwipeDesc) },
-                                leadingContent = { Icon(Icons.Filled.Swipe, contentDescription = null) },
-                                trailingContent = {
-                                    Switch(
-                                        checked = enablePlayerSwipe,
-                                        onCheckedChange = onTogglePlayerSwipe
-                                    )
-                                }
                             )
                             SettingsDivider()
                             ListItem(
@@ -1261,6 +1528,105 @@ internal fun ProfileScreen(
                             SettingsDivider()
                             ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = { Text(beta190Text("Стиль кнопки воспроизведения", "Play / Pause button style", "Стиль кнопки відтворення", "Wiedergabetasten-Stil", "Styl przycisku odtwarzania")) },
+                                supportingContent = { Text(beta190Text("Выберите дизайн центральной кнопки воспроизведения", "Choose the central playback button design", "Виберіть дизайн центральної кнопки відтворення", "Wähle das Design der Wiedergabetaste", "Wybierz wygląd głównego przycisku odtwarzania")) },
+                                leadingContent = { Icon(Icons.Filled.PlayCircleOutline, null) }
+                            )
+                            val curPlayStyle = com.lormusic.app.ui.components.PlayerButtonStyleStore.playPauseStyle
+                            com.lormusic.app.ui.components.PlayPauseStylePreviewCard(
+                                label = beta190Text("Волнистый", "Wavy", "Хвилястий", "Wellig", "Falisty"),
+                                style = com.lormusic.app.ui.components.PlayPauseStyle.WAVY,
+                                selected = curPlayStyle == com.lormusic.app.ui.components.PlayPauseStyle.WAVY,
+                                onClick = { com.lormusic.app.ui.components.PlayerButtonStyleStore.setPlayPauseStyle(context, com.lormusic.app.ui.components.PlayPauseStyle.WAVY) }
+                            )
+                            com.lormusic.app.ui.components.PlayPauseStylePreviewCard(
+                                label = beta190Text("Классический", "Classic", "Класичний", "Klassisch", "Klasyczny"),
+                                style = com.lormusic.app.ui.components.PlayPauseStyle.CLASSIC,
+                                selected = curPlayStyle == com.lormusic.app.ui.components.PlayPauseStyle.CLASSIC,
+                                onClick = { com.lormusic.app.ui.components.PlayerButtonStyleStore.setPlayPauseStyle(context, com.lormusic.app.ui.components.PlayPauseStyle.CLASSIC) }
+                            )
+                            com.lormusic.app.ui.components.PlayPauseStylePreviewCard(
+                                label = "iOS",
+                                style = com.lormusic.app.ui.components.PlayPauseStyle.IOS,
+                                selected = curPlayStyle == com.lormusic.app.ui.components.PlayPauseStyle.IOS,
+                                onClick = { com.lormusic.app.ui.components.PlayerButtonStyleStore.setPlayPauseStyle(context, com.lormusic.app.ui.components.PlayPauseStyle.IOS) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            SettingsDivider()
+                            val keepScreenOnLyrics = remember(context) { com.lormusic.app.ui.components.lyricsKeepScreenOnPreference(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = {
+                                    Text(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Не гасить экран в тексте"
+                                            "kk" -> "Мәтінде экранды өшірмеу"
+                                            "uk" -> "Не гасити екран у тексті"
+                                            "de" -> "Bildschirm bei Songtext anlassen"
+                                            "pl" -> "Nie wygaszaj ekranu w tekście"
+                                            else -> "Keep screen on in lyrics"
+                                        }
+                                    )
+                                },
+                                supportingContent = {
+                                    Text(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Экран остаётся включённым, пока открыт текст песни"
+                                            "kk" -> "Ән мәтіні ашық тұрғанда экран қосулы қалады"
+                                            "uk" -> "Екран залишається увімкненим, поки відкритий текст пісні"
+                                            "de" -> "Der Bildschirm bleibt an, solange der Vollbild-Songtext geöffnet ist"
+                                            "pl" -> "Ekran pozostaje włączony, gdy otwarty jest pełnoekranowy tekst"
+                                            else -> "Keep the display awake while fullscreen lyrics are open"
+                                        }
+                                    )
+                                },
+                                leadingContent = { Icon(Icons.Filled.BrightnessHigh, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = keepScreenOnLyrics.value,
+                                        onCheckedChange = { com.lormusic.app.ui.components.setLyricsKeepScreenOn(context, it) }
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            val blurInactiveLyrics = remember(context) { com.lormusic.app.ui.components.lyricsBlurInactivePreference(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = {
+                                    Text(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Размытие неактивных строк"
+                                            "kk" -> "Белсенді емес жолдарды бұлдырату"
+                                            "uk" -> "Розмиття неактивних рядків"
+                                            "de" -> "Inaktive Textzeilen weichzeichnen"
+                                            "pl" -> "Rozmycie nieaktywnych wersów"
+                                            else -> "Blur inactive lyrics lines"
+                                        }
+                                    )
+                                },
+                                supportingContent = {
+                                    Text(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Размывать неактивные строки в полноэкранном тексте"
+                                            "kk" -> "Толық экранды мәтінде белсенді емес жолдарды бұлдырату"
+                                            "uk" -> "Розмивати неактивні рядки в повноекранному тексті"
+                                            "de" -> "Nicht aktive Zeilen im Vollbild-Songtext weichzeichnen"
+                                            "pl" -> "Rozmywaj nieaktywne wersy w pełnoekranowym tekście"
+                                            else -> "Blur non-active lines in fullscreen synced lyrics"
+                                        }
+                                    )
+                                },
+                                leadingContent = { Icon(Icons.Filled.BlurOn, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = blurInactiveLyrics.value,
+                                        onCheckedChange = { com.lormusic.app.ui.components.setLyricsBlurInactive(context, it) }
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                                 headlineContent = { Text(strings.sleepTimerTitle) },
                                 supportingContent = {
                                     val status = sleepTimerRemainingSec?.let {
@@ -1302,7 +1668,7 @@ internal fun ProfileScreen(
 
                 @Composable
                 fun LiquidGlassContent() {
-                    Surface(shape=RoundedCornerShape(24.dp),color=MaterialTheme.colorScheme.surfaceContainerLow) { Column {
+                    Surface(shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surfaceContainerLow) { Column {
                             ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                                 headlineContent = { Text(strings.liquidGlassTitle) },
@@ -1384,7 +1750,7 @@ internal fun ProfileScreen(
                 fun BetaContent() {
                     Spacer(Modifier.height(8.dp))
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Column {
@@ -1471,6 +1837,130 @@ internal fun ProfileScreen(
                                     },
                                     modifier = Modifier.clickable { onReplayOnboarding() }
                                 )
+                                SettingsDivider()
+                                var showColorTokensDialog by remember { mutableStateOf(false) }
+                                ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                    headlineContent = {
+                                        Text(beta190Text(
+                                            "Палитра акцентных цветов",
+                                            "Accent color tokens",
+                                            "Палітра акцентних кольорів",
+                                            "Akzentfarben-Palette",
+                                            "Paleta kolorów akcentu"
+                                        ))
+                                    },
+                                    supportingContent = {
+                                        Text(beta190Text(
+                                            "Все цвета текущей темы в формате #AARRGGBB с предпросмотром",
+                                            "All current theme color tokens in #AARRGGBB format with preview",
+                                            "Усі кольори поточної теми у форматі #AARRGGBB з переглядом",
+                                            "Alle Farben des aktuellen Themes als #AARRGGBB mit Vorschau",
+                                            "Wszystkie kolory motywu w formacie #AARRGGBB z podglądem"
+                                        ))
+                                    },
+                                    leadingContent = { Icon(Icons.Filled.Palette, contentDescription = null) },
+                                    trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
+                                    modifier = Modifier.clickable { showColorTokensDialog = true }
+                                )
+                                if (showColorTokensDialog) {
+                                    val cs = MaterialTheme.colorScheme
+                                    val copiedLabel = beta190Text("Скопировано", "Copied", "Скопійовано", "Kopiert", "Skopiowano")
+                                    val allTokens = listOf(
+                                        "primary" to cs.primary,
+                                        "onPrimary" to cs.onPrimary,
+                                        "primaryContainer" to cs.primaryContainer,
+                                        "onPrimaryContainer" to cs.onPrimaryContainer,
+                                        "inversePrimary" to cs.inversePrimary,
+                                        "secondary" to cs.secondary,
+                                        "onSecondary" to cs.onSecondary,
+                                        "secondaryContainer" to cs.secondaryContainer,
+                                        "onSecondaryContainer" to cs.onSecondaryContainer,
+                                        "tertiary" to cs.tertiary,
+                                        "onTertiary" to cs.onTertiary,
+                                        "tertiaryContainer" to cs.tertiaryContainer,
+                                        "onTertiaryContainer" to cs.onTertiaryContainer,
+                                        "background" to cs.background,
+                                        "onBackground" to cs.onBackground,
+                                        "surface" to cs.surface,
+                                        "onSurface" to cs.onSurface,
+                                        "surfaceVariant" to cs.surfaceVariant,
+                                        "onSurfaceVariant" to cs.onSurfaceVariant,
+                                        "surfaceTint" to cs.surfaceTint,
+                                        "inverseSurface" to cs.inverseSurface,
+                                        "inverseOnSurface" to cs.inverseOnSurface,
+                                        "surfaceContainerLowest" to cs.surfaceContainerLowest,
+                                        "surfaceContainerLow" to cs.surfaceContainerLow,
+                                        "surfaceContainer" to cs.surfaceContainer,
+                                        "surfaceContainerHigh" to cs.surfaceContainerHigh,
+                                        "surfaceContainerHighest" to cs.surfaceContainerHighest,
+                                        "outline" to cs.outline,
+                                        "outlineVariant" to cs.outlineVariant,
+                                        "error" to cs.error,
+                                        "onError" to cs.onError,
+                                        "errorContainer" to cs.errorContainer,
+                                        "onErrorContainer" to cs.onErrorContainer,
+                                        "scrim" to cs.scrim
+                                    )
+                                    com.lormusic.app.ui.components.BlurredAlertDialog(
+                                        onDismissRequest = { showColorTokensDialog = false },
+                                        title = {
+                                            Text(
+                                                beta190Text("Все цвета темы (${allTokens.size})", "All theme colors (${allTokens.size})", "Усі кольори теми (${allTokens.size})", "Alle Theme-Farben (${allTokens.size})", "Wszystkie kolory (${allTokens.size})"),
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        },
+                                        text = {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(max = 420.dp)
+                                                    .verticalScroll(rememberScrollState()),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                allTokens.forEach { (tokenName, col) ->
+                                                    val aInt = (col.alpha * 255f + 0.5f).toInt().coerceIn(0, 255)
+                                                    val rInt = (col.red * 255f + 0.5f).toInt().coerceIn(0, 255)
+                                                    val gInt = (col.green * 255f + 0.5f).toInt().coerceIn(0, 255)
+                                                    val bInt = (col.blue * 255f + 0.5f).toInt().coerceIn(0, 255)
+                                                    val hex = String.format("#%02X%02X%02X%02X", aInt, rInt, gInt, bInt)
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .background(cs.surfaceContainerHigh.copy(alpha = 0.6f))
+                                                            .clickable {
+                                                                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                                                cm.setPrimaryClip(android.content.ClipData.newPlainText(tokenName, hex))
+                                                                android.widget.Toast.makeText(context, "$copiedLabel: $hex", android.widget.Toast.LENGTH_SHORT).show()
+                                                            }
+                                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(28.dp)
+                                                                .clip(RoundedCornerShape(8.dp))
+                                                                .background(col)
+                                                                .border(1.dp, cs.outline.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                                                        )
+                                                        Column(modifier = Modifier.weight(1f)) {
+                                                            Text(tokenName, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = cs.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                                            Text(hex, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                                                        }
+                                                        Icon(Icons.Filled.ContentCopy, null, tint = cs.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        confirmButton = {
+                                            TextButton(onClick = { showColorTokensDialog = false }) {
+                                                Text(strings.close, fontWeight = FontWeight.SemiBold)
+                                            }
+                                        }
+                                    )
+                                }
                             } else {
                                 val accessStrings = if (strings === com.lormusic.app.model.StringsRandom) {
                                     com.lormusic.app.model.StringsRu
@@ -1495,6 +1985,78 @@ internal fun ProfileScreen(
                                     Switch(
                                         checked = betaHideDividers,
                                         onCheckedChange = onToggleBetaHideDividers
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            val newGlassStyle = remember(context) { com.lormusic.app.ui.components.newLiquidGlassStylePreference(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = {
+                                    BetaHeadline(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Новый тип Liquid Glass"
+                                            "kk" -> "Liquid Glass жаңа түрі"
+                                            "uk" -> "Новий тип Liquid Glass"
+                                            "de" -> "Neuer Liquid-Glass-Stil"
+                                            "pl" -> "Nowy styl Liquid Glass"
+                                            else -> "New Liquid Glass style"
+                                        }
+                                    )
+                                },
+                                supportingContent = {
+                                    Text(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Усиленное оптическое преломление с хроматической аберрацией по всему приложению"
+                                            "kk" -> "Бүкіл қолданбада күшейтілген оптикалық сыну және хроматикалық аберрация"
+                                            "uk" -> "Посилене оптичне заломлення з хроматичною аберацією по всьому додатку"
+                                            "de" -> "Stärkere optische Brechung mit chromatischer Aberration in der gesamten App"
+                                            "pl" -> "Wzmocnione załamanie optyczne z aberracją chromatyczną w całej aplikacji"
+                                            else -> "Stronger optical refraction with chromatic aberration across the whole app"
+                                        }
+                                    )
+                                },
+                                leadingContent = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = newGlassStyle.value,
+                                        onCheckedChange = { com.lormusic.app.ui.components.setNewLiquidGlassStyle(context, it) }
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            val betaTabletMode = remember(context) { com.lormusic.app.ui.components.betaTabletModePreference(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = {
+                                    BetaHeadline(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Планшетный режим"
+                                            "kk" -> "Планшет режимі"
+                                            "uk" -> "Планшетний режим"
+                                            "de" -> "Tablet-Modus"
+                                            "pl" -> "Tryb tabletu"
+                                            else -> "Tablet mode"
+                                        }
+                                    )
+                                },
+                                supportingContent = {
+                                    Text(
+                                        when (appLanguage.contentLanguageCode) {
+                                            "ru" -> "Боковая панель навигации и встроенный плеер рядом в горизонтальной ориентации"
+                                            "kk" -> "Көлденең бағдарда бүйірлік навигация және қатар орналасқан плеер"
+                                            "uk" -> "Бічна панель навігації та вбудований плеєр поруч у горизонтальній орієнтації"
+                                            "de" -> "Seitliche Navigationsleiste und eingebetteter Player im Querformat"
+                                            "pl" -> "Boczny pasek nawigacji i wbudowany odtwarzacz w orientacji poziomej"
+                                            else -> "Side navigation rail and embedded player side-by-side in landscape"
+                                        }
+                                    )
+                                },
+                                leadingContent = { Icon(Icons.Filled.TabletAndroid, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = betaTabletMode.value,
+                                        onCheckedChange = { com.lormusic.app.ui.components.setBetaTabletMode(context, it) }
                                     )
                                 }
                             )
@@ -1547,7 +2109,7 @@ internal fun ProfileScreen(
                         )
                     }
 
-                    val systemShape = RoundedCornerShape(24.dp)
+                    val systemShape = RoundedCornerShape(14.dp)
                     val glassCards = useLiquidGlass && !pureMaterialYou && com.lormusic.app.ui.components.isLiquidGlassSupported()
                     @Composable
                     fun cardChrome(): Modifier = when {
@@ -1711,7 +2273,7 @@ internal fun ProfileScreen(
                                     val accountUser = com.lormusic.app.data.LorAccountManager.currentUser
                                     val isSignedIn = com.lormusic.app.data.LorAccountManager.isLoggedIn
                                     Surface(
-                                        shape = RoundedCornerShape(24.dp),
+                                        shape = RoundedCornerShape(14.dp),
                                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1968,8 +2530,9 @@ internal fun ProfileScreen(
                                         com.lormusic.app.checkers.CheckersDialog { playingCheckers = false }
                                     }
                                 }
+                                Spacer(Modifier.height(12.dp))
                                 Surface(
-                                    shape = RoundedCornerShape(24.dp),
+                                    shape = RoundedCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -1977,31 +2540,20 @@ internal fun ProfileScreen(
                                         val primary = MaterialTheme.colorScheme.primary
                                         val secondary = MaterialTheme.colorScheme.secondary
                                         val tertiary = MaterialTheme.colorScheme.tertiary
-                                        val badgeShape = RoundedCornerShape(
-                                            topStart = 20.dp,
-                                            topEnd = 16.dp,
-                                            bottomEnd = 20.dp,
-                                            bottomStart = 18.dp
-                                        )
+                                        val badgeShape = RoundedCornerShape(7.dp)
                                         @Composable
                                         fun CategoryIconBadge(
                                             icon: androidx.compose.ui.graphics.vector.ImageVector,
                                             tintA: Color,
                                             tintB: Color
                                         ) {
-                                            val richA = if (tintA.luminance() > 0.42f) {
-                                                androidx.compose.ui.graphics.lerp(tintA, Color(0xFF171B24), 0.44f)
-                                            } else tintA
-                                            val richB = if (tintB.luminance() > 0.42f) {
-                                                androidx.compose.ui.graphics.lerp(tintB, Color(0xFF171B24), 0.44f)
-                                            } else tintB
                                             Box(
                                                 modifier = Modifier
-                                                    .size(44.dp)
+                                                    .size(30.dp)
                                                     .clip(badgeShape)
                                                     .background(
-                                                        androidx.compose.ui.graphics.Brush.linearGradient(
-                                                            listOf(richA, richB)
+                                                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                            listOf(tintA, tintB)
                                                         )
                                                     ),
                                                 contentAlignment = Alignment.Center
@@ -2010,95 +2562,95 @@ internal fun ProfileScreen(
                                                     imageVector = icon,
                                                     contentDescription = null,
                                                     tint = Color.White,
-                                                    modifier = Modifier.size(22.dp)
+                                                    modifier = Modifier.size(18.dp)
                                                 )
                                             }
                                         }
 
                                         ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                            headlineContent = { Text(strings.settingsCategoryAppearance, fontWeight = FontWeight.SemiBold) },
-                                            supportingContent = { Text(strings.settingsCategoryAppearanceDesc) },
+                                            headlineContent = { Text(strings.settingsCategoryAppearance, fontWeight = FontWeight.Medium) },
+                                            supportingContent = { Text(strings.settingsCategoryAppearanceDesc, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) },
                                             leadingContent = {
                                                 CategoryIconBadge(
                                                     icon = Icons.Filled.Palette,
-                                                    tintA = primary.copy(alpha = 0.92f),
-                                                    tintB = androidx.compose.ui.graphics.lerp(primary, secondary, 0.35f)
+                                                    tintA = Color(0xFF0A84FF),
+                                                    tintB = Color(0xFF007AFF)
                                                 )
                                             },
-                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)) },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), modifier = Modifier.size(18.dp)) },
                                             modifier = Modifier.clickable { activeCategory = SettingsCategory.APPEARANCE }
                                         )
                                         SettingsDivider()
                                         ListItem(
                                             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                            headlineContent = { Text("Liquid Glass", fontWeight = FontWeight.SemiBold) },
-                                            supportingContent = { Text(strings.betaText("glassCategoryDesc")) },
+                                            headlineContent = { Text("Liquid Glass", fontWeight = FontWeight.Medium) },
+                                            supportingContent = { Text(strings.betaText("glassCategoryDesc"), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) },
                                             leadingContent = {
                                                 Image(
                                                     painter = androidx.compose.ui.res.painterResource(com.lormusic.app.R.drawable.ic_liquid_glass_settings),
                                                     contentDescription = null,
-                                                    modifier = Modifier.size(44.dp),
+                                                    modifier = Modifier.size(30.dp).clip(badgeShape),
                                                     colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(primary, androidx.compose.ui.graphics.BlendMode.Modulate)
                                                 )
                                             },
-                                            trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .5f)) },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .35f), modifier = Modifier.size(18.dp)) },
                                             modifier = Modifier.clickable { activeCategory = SettingsCategory.LIQUID_GLASS }
                                         )
                                         SettingsDivider()
                                         ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                            headlineContent = { Text(strings.betaText("materialDesign"), fontWeight = FontWeight.SemiBold) },
-                                            supportingContent = { Text(strings.betaText("materialDesignDesc")) },
+                                            headlineContent = { Text(strings.betaText("materialDesign"), fontWeight = FontWeight.Medium) },
+                                            supportingContent = { Text(strings.betaText("materialDesignDesc"), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) },
                                             leadingContent = {
                                                 CategoryIconBadge(
                                                     icon = Icons.Filled.Layers,
-                                                    tintA = androidx.compose.ui.graphics.lerp(primary, Color(0xFF3E8ED0), 0.25f),
-                                                    tintB = androidx.compose.ui.graphics.lerp(primary, tertiary, 0.45f)
+                                                    tintA = Color(0xFFBF5AF2),
+                                                    tintB = Color(0xFFAF52DE)
                                                 )
                                             },
-                                            trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)) },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), modifier = Modifier.size(18.dp)) },
                                             modifier = Modifier.clickable { activeCategory = SettingsCategory.MATERIAL_YOU }
                                         )
                                         SettingsDivider()
                                         ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                            headlineContent = { Text(strings.settingsCategoryNavigation, fontWeight = FontWeight.SemiBold) },
-                                            supportingContent = { Text(strings.settingsCategoryNavigationDesc) },
+                                            headlineContent = { Text(strings.settingsCategoryNavigation, fontWeight = FontWeight.Medium) },
+                                            supportingContent = { Text(strings.settingsCategoryNavigationDesc, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) },
                                             leadingContent = {
                                                 CategoryIconBadge(
                                                     icon = Icons.Filled.Navigation,
-                                                    tintA = androidx.compose.ui.graphics.lerp(primary, Color(0xFF4CA9B8), 0.32f),
-                                                    tintB = androidx.compose.ui.graphics.lerp(secondary, Color(0xFF2D8C9E), 0.35f)
+                                                    tintA = Color(0xFF64D2FF),
+                                                    tintB = Color(0xFF0A84FF)
                                                 )
                                             },
-                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)) },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), modifier = Modifier.size(18.dp)) },
                                             modifier = Modifier.clickable { activeCategory = SettingsCategory.NAVIGATION }
                                         )
                                         SettingsDivider()
                                         ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                            headlineContent = { Text(strings.settingsCategoryPlayback, fontWeight = FontWeight.SemiBold) },
-                                            supportingContent = { Text(strings.settingsCategoryPlaybackDesc) },
+                                            headlineContent = { Text(strings.settingsCategoryPlayback, fontWeight = FontWeight.Medium) },
+                                            supportingContent = { Text(strings.settingsCategoryPlaybackDesc, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) },
                                             leadingContent = {
                                                 CategoryIconBadge(
                                                     icon = Icons.Filled.MusicNote,
-                                                    tintA = androidx.compose.ui.graphics.lerp(primary, Color(0xFFB36CC4), 0.32f),
-                                                    tintB = androidx.compose.ui.graphics.lerp(tertiary, primary, 0.4f)
+                                                    tintA = Color(0xFFFF375F),
+                                                    tintB = Color(0xFFFF2D55)
                                                 )
                                             },
-                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)) },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), modifier = Modifier.size(18.dp)) },
                                             modifier = Modifier.clickable { activeCategory = SettingsCategory.PLAYBACK }
                                         )
                                         SettingsDivider()
                                         ListItem(
                                             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                            headlineContent = { Text(beta190Text("Достижения", "Achievements", "Досягнення", "Erfolge", "Osiągnięcia"), fontWeight = FontWeight.SemiBold) },
-                                            supportingContent = { Text(beta190Text("Награды и статистика прослушивания", "Awards and listening statistics", "Нагороди й статистика прослуховування", "Erfolge und Hörstatistik", "Nagrody i statystyki słuchania")) },
+                                            headlineContent = { Text(beta190Text("Достижения", "Achievements", "Досягнення", "Erfolge", "Osiągnięcia"), fontWeight = FontWeight.Medium) },
+                                            supportingContent = { Text(beta190Text("Награды и статистика прослушивания", "Awards and listening statistics", "Нагороди й статистика прослуховування", "Erfolge und Hörstatistik", "Nagrody i statystyki słuchania"), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) },
                                             leadingContent = {
-                                                CategoryIconBadge(Icons.Filled.EmojiEvents, primary, androidx.compose.ui.graphics.lerp(primary, secondary, .35f))
+                                                CategoryIconBadge(Icons.Filled.EmojiEvents, Color(0xFFFF9F0A), Color(0xFFFF9500))
                                             },
-                                            trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .5f)) },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .35f), modifier = Modifier.size(18.dp)) },
                                             modifier = Modifier.clickable { activeCategory = SettingsCategory.ACHIEVEMENTS }
                                         )
                                         SettingsDivider()
@@ -2115,9 +2667,8 @@ internal fun ProfileScreen(
                                                             "pl" -> "Asystent Lorraine"
                                                             else -> "Lorraine Assistant"
                                                         },
-                                                        fontWeight = FontWeight.SemiBold
+                                                        fontWeight = FontWeight.Medium
                                                     )
-                                                    com.lormusic.app.ui.components.NewBadge()
                                                 }
                                             },
                                             supportingContent = {
@@ -2129,20 +2680,17 @@ internal fun ProfileScreen(
                                                         "de" -> "Limits, eigener API-Schlüssel, Gedächtnis"
                                                         "pl" -> "Limity, własny klucz API, pamięć"
                                                         else -> "Limits, custom API key, memory"
-                                                    }
+                                                    },
+                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                                                 )
                                             },
                                             leadingContent = {
-                                                val baseA = androidx.compose.ui.graphics.lerp(primary, Color(0xFF7B61B8), 0.35f)
-                                                val baseB = androidx.compose.ui.graphics.lerp(secondary, Color(0xFF4A3D73), 0.38f)
-                                                val richA = if (baseA.luminance() > 0.42f) androidx.compose.ui.graphics.lerp(baseA, Color(0xFF171B24), 0.44f) else baseA
-                                                val richB = if (baseB.luminance() > 0.42f) androidx.compose.ui.graphics.lerp(baseB, Color(0xFF171B24), 0.44f) else baseB
                                                 Box(
                                                     modifier = Modifier
-                                                        .size(44.dp)
+                                                        .size(30.dp)
                                                         .clip(badgeShape)
                                                         .background(
-                                                            Brush.linearGradient(listOf(richA, richB))
+                                                            Brush.verticalGradient(listOf(Color(0xFF5E5CE6), Color(0xFF5856D6)))
                                                         ),
                                                     contentAlignment = Alignment.Center
                                                 ) {
@@ -2150,26 +2698,26 @@ internal fun ProfileScreen(
                                                         painter = painterResource(R.drawable.ic_lorraine),
                                                         contentDescription = null,
                                                         tint = Color.White,
-                                                        modifier = Modifier.size(22.dp)
+                                                        modifier = Modifier.size(18.dp)
                                                     )
                                                 }
                                             },
-                                            trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .5f)) },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .35f), modifier = Modifier.size(18.dp)) },
                                             modifier = Modifier.clickable { activeCategory = SettingsCategory.LORRAINE }
                                         )
                                         SettingsDivider()
                                         ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                                             headlineContent = { BetaHeadline(strings.settingsCategoryBeta) },
-                                            supportingContent = { Text(strings.settingsCategoryBetaDesc) },
+                                            supportingContent = { Text(strings.settingsCategoryBetaDesc, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) },
                                             leadingContent = {
                                                 CategoryIconBadge(
                                                     icon = Icons.Filled.Science,
-                                                    tintA = androidx.compose.ui.graphics.lerp(primary, Color(0xFF8B6CC4), 0.38f),
-                                                    tintB = androidx.compose.ui.graphics.lerp(secondary, tertiary, 0.4f)
+                                                    tintA = Color(0xFF30D158),
+                                                    tintB = Color(0xFF34C759)
                                                 )
                                             },
-                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)) },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), modifier = Modifier.size(18.dp)) },
                                             modifier = Modifier.clickable { activeCategory = SettingsCategory.BETA }
                                         )
                                         SettingsDivider()
@@ -2186,7 +2734,7 @@ internal fun ProfileScreen(
                                                             "pl" -> "Język"
                                                             else -> "Language"
                                                         },
-                                                        fontWeight = FontWeight.SemiBold
+                                                        fontWeight = FontWeight.Medium
                                                     )
                                                 }
                                             },
@@ -2199,32 +2747,33 @@ internal fun ProfileScreen(
                                                         "de" -> "Oberflächensprache wählen"
                                                         "pl" -> "Wybór języka interfejsu"
                                                         else -> "Choose interface language"
-                                                    }
+                                                    },
+                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                                                 )
                                             },
                                             leadingContent = {
                                                 CategoryIconBadge(
                                                     icon = Icons.Filled.Translate,
-                                                    tintA = androidx.compose.ui.graphics.lerp(primary, Color(0xFF607D8B), 0.3f),
-                                                    tintB = primary.copy(alpha = 0.85f)
+                                                    tintA = Color(0xFF32ADE6),
+                                                    tintB = Color(0xFF007AFF)
                                                 )
                                             },
-                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)) },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), modifier = Modifier.size(18.dp)) },
                                             modifier = Modifier.clickable { activeCategory = SettingsCategory.LANGUAGE }
                                         )
                                         SettingsDivider()
                                         ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                            headlineContent = { Text(strings.settingsCategorySystem, fontWeight = FontWeight.SemiBold) },
-                                            supportingContent = { Text(strings.settingsCategorySystemDesc) },
+                                            headlineContent = { Text(strings.settingsCategorySystem, fontWeight = FontWeight.Medium) },
+                                            supportingContent = { Text(strings.settingsCategorySystemDesc, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) },
                                             leadingContent = {
                                                 CategoryIconBadge(
                                                     icon = Icons.Filled.Sync,
-                                                    tintA = androidx.compose.ui.graphics.lerp(primary, Color(0xFF3E78D0), 0.3f),
-                                                    tintB = primary.copy(alpha = 0.85f)
+                                                    tintA = Color(0xFF98989D),
+                                                    tintB = Color(0xFF8E8E93)
                                                 )
                                             },
-                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)) },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), modifier = Modifier.size(18.dp)) },
                                             modifier = Modifier.clickable { activeCategory = SettingsCategory.SYSTEM }
                                         )
                                     }
@@ -2285,7 +2834,7 @@ internal fun ProfileScreen(
                                     SettingsCategory.BETA -> BetaContent()
                                     SettingsCategory.LANGUAGE -> {
                                         Surface(
-                                            shape = RoundedCornerShape(24.dp),
+                                            shape = RoundedCornerShape(14.dp),
                                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                                             modifier = Modifier
                                                 .fillMaxWidth()

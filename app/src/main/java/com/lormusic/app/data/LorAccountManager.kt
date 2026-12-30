@@ -9,6 +9,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.lormusic.app.BuildConfig
+import com.lormusic.app.ui.components.LorServers
+import com.lormusic.llib.LlibClient
+import com.lormusic.llib.LlibComment
+import com.lormusic.llib.LlibDevice
+import com.lormusic.llib.LlibFavTrack
+import com.lormusic.llib.LlibPublicPlaylist
+import com.lormusic.llib.LlibTrack
+import com.lormusic.llib.LlibUser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -44,13 +52,15 @@ data class LorUser(
     val hasGithub: Boolean,
     val badges: List<String> = emptyList(),
     val nickColorStart: String = "",
+    val nickColorMid: String = "",
     val nickColorEnd: String = "",
     val publicId: Int = 0,
     val favTrack: LorFavTrack? = null,
     val profileBgStart: String = "",
     val profileBgEnd: String = "",
     val limitResets: Int = 1,
-    val checkersWins: Int = 0
+    val checkersWins: Int = 0,
+    val pinnedAchievementId: Int = 0
 ) {
     val displayName: String
         get() = nickname.ifBlank { username.ifBlank { email.substringBefore("@").ifBlank { "LorMusic" } } }
@@ -58,12 +68,17 @@ data class LorUser(
         get() = badges.any { it.lowercase() in setOf("author", "coauthor", "beta") }
     val hasAnyBadge: Boolean
         get() = badges.isNotEmpty()
+    val hasVideoAvatar: Boolean
+        get() = checkersWins >= 15 || badges.any { it.equals("author", ignoreCase = true) }
+    val hasTripleNick: Boolean
+        get() = checkersWins >= 20 || badges.any { it.equals("author", ignoreCase = true) }
 }
 
 @androidx.compose.runtime.Immutable
 data class LorDeviceSession(
     val sessionId: String,
     val deviceName: String,
+    val appClient: String = "",
     val createdAt: Long,
     val lastActive: Long,
     val isCurrent: Boolean
@@ -80,11 +95,13 @@ data class LorPublicUser(
     val createdAt: Long,
     val badges: List<String> = emptyList(),
     val nickColorStart: String = "",
+    val nickColorMid: String = "",
     val nickColorEnd: String = "",
     val publicId: Int = 0,
     val favTrack: LorFavTrack? = null,
     val profileBgStart: String = "",
-    val profileBgEnd: String = ""
+    val profileBgEnd: String = "",
+    val pinnedAchievementId: Int = 0
 ) {
     val displayName: String
         get() = nickname.ifBlank { username.ifBlank { "LorMusic" } }
@@ -103,11 +120,18 @@ data class NewsComment(
     val identiconId: Int,
     val badges: List<String> = emptyList(),
     val nickColorStart: String = "",
+    val nickColorMid: String = "",
     val nickColorEnd: String = "",
     val replyToId: String = "",
     val replyToAuthor: String = "",
     val replyToText: String = "",
-    val imageUrl: String = ""
+    val imageUrl: String = "",
+    val voiceUrl: String = "",
+    val voiceDurationMs: Long = 0L,
+    val voiceWaveform: List<Int> = emptyList(),
+    val fileUrl: String = "",
+    val fileName: String = "",
+    val fileSize: Long = 0L
 )
 
 @androidx.compose.runtime.Immutable
@@ -167,14 +191,178 @@ object LorAccountManager {
     val isLoggedIn: Boolean
         get() = !token.isNullOrBlank() && currentUser != null
 
+    private val useLlib: Boolean
+        get() = LorServers.configured
+
     fun serverOrigin(): String {
         val ep = BuildConfig.LORRAINE_ENDPOINT.trim()
-        if (ep.isBlank()) return ""
-        return runCatching {
-            val u = URL(ep)
-            "${u.protocol}://${u.authority}"
-        }.getOrDefault("")
+        if (ep.isNotBlank()) {
+            return runCatching {
+                val u = URL(ep)
+                "${u.protocol}://${u.authority}"
+            }.getOrDefault("")
+        }
+        return if (useLlib) "https://lormusic.duckdns.org" else ""
     }
+
+    private fun syncLlibToken(tok: String?) {
+        if (!useLlib) return
+        LorServers.init()
+        if (tok.isNullOrBlank()) LlibClient.clearSession() else LlibClient.setSessionToken(tok)
+    }
+
+    private fun fromLlibFav(t: LlibFavTrack?): LorFavTrack? = t?.let {
+        LorFavTrack(
+            id = it.id,
+            title = it.title,
+            artist = it.artist,
+            album = it.album,
+            durationMs = it.durationMs,
+            uri = it.uri,
+            albumArtUri = it.albumArtUri?.takeIf { s -> s.isNotBlank() },
+            isRemoteYt = it.isRemoteYt,
+            isRemoteSc = it.isRemoteSc
+        )
+    }
+
+    private fun toLlibFav(t: LorFavTrack?): LlibFavTrack? = t?.let {
+        LlibFavTrack(
+            id = it.id,
+            title = it.title,
+            artist = it.artist,
+            album = it.album,
+            durationMs = it.durationMs,
+            uri = it.uri,
+            albumArtUri = it.albumArtUri.orEmpty(),
+            isRemoteYt = it.isRemoteYt,
+            isRemoteSc = it.isRemoteSc
+        )
+    }
+
+    private fun toLlibTrack(song: com.lormusic.app.model.Song): LlibTrack = LlibTrack(
+        id = song.id,
+        title = song.title,
+        artist = song.artist,
+        album = song.album,
+        durationMs = song.durationMs,
+        uri = song.uri,
+        albumArtUri = song.albumArtUri.orEmpty(),
+        isRemoteYt = song.isRemoteYt || song.id.startsWith("yt_") || song.uri.startsWith("yt://"),
+        isRemoteSc = song.isRemoteSc || song.id.startsWith("sc_") || song.uri.startsWith("sc://")
+    )
+
+    private fun fromLlibUser(u: LlibUser): LorUser = LorUser(
+        id = u.id,
+        email = u.email,
+        username = u.username,
+        nickname = u.nickname,
+        bio = u.bio,
+        avatarUrl = u.avatarUrl,
+        bannerUrl = u.bannerUrl,
+        identiconId = 1,
+        profileCompleted = u.username.isNotBlank() || u.nickname.isNotBlank(),
+        hasGoogle = false,
+        hasGithub = false,
+        badges = u.badges,
+        nickColorStart = u.nickColorStart,
+        nickColorMid = u.nickColorMid,
+        nickColorEnd = u.nickColorEnd,
+        publicId = u.publicId,
+        favTrack = fromLlibFav(u.favoriteTrack),
+        profileBgStart = u.profileBgStart,
+        profileBgEnd = u.profileBgEnd,
+        limitResets = u.limitResets,
+        checkersWins = u.checkersWins,
+        pinnedAchievementId = u.pinnedAchievementId
+    )
+
+    private fun fromLlibPublicUser(u: LlibUser): LorPublicUser = LorPublicUser(
+        id = u.id,
+        username = u.username,
+        nickname = u.nickname,
+        bio = u.bio,
+        avatarUrl = u.avatarUrl,
+        bannerUrl = u.bannerUrl,
+        identiconId = 1,
+        createdAt = 0L,
+        badges = u.badges,
+        nickColorStart = u.nickColorStart,
+        nickColorMid = u.nickColorMid,
+        nickColorEnd = u.nickColorEnd,
+        publicId = u.publicId,
+        favTrack = fromLlibFav(u.favoriteTrack),
+        profileBgStart = u.profileBgStart,
+        profileBgEnd = u.profileBgEnd,
+        pinnedAchievementId = u.pinnedAchievementId
+    )
+
+    private fun fromLlibComment(c: LlibComment): NewsComment = NewsComment(
+        id = c.id,
+        postId = c.postId,
+        userId = c.userId,
+        text = c.text,
+        createdAt = c.createdAt,
+        username = c.username,
+        nickname = c.nickname,
+        avatarUrl = "",
+        identiconId = 1,
+        badges = c.badges,
+        nickColorStart = c.nickColorStart,
+        nickColorMid = c.nickColorMid,
+        nickColorEnd = c.nickColorEnd,
+        replyToId = c.replyToId,
+        replyToAuthor = c.replyToAuthor,
+        replyToText = c.replyToText,
+        imageUrl = c.imageUrl,
+        voiceUrl = c.voiceUrl,
+        voiceDurationMs = c.voiceDurationMs,
+        voiceWaveform = c.voiceWaveform,
+        fileUrl = c.fileUrl,
+        fileName = c.fileName,
+        fileSize = c.fileSize
+    )
+
+    private fun fromLlibPlaylist(p: LlibPublicPlaylist): LorPublicPlaylist = LorPublicPlaylist(
+        id = p.id,
+        ownerId = p.ownerId,
+        name = p.name,
+        description = p.description,
+        coverUrl = "",
+        tracks = p.tracks.map { t ->
+            com.lormusic.app.model.Song(
+                id = t.id,
+                title = t.title,
+                artist = t.artist,
+                album = t.album,
+                durationMs = t.durationMs,
+                uri = t.uri,
+                coverColorSeed = t.id.hashCode(),
+                albumArtUri = t.albumArtUri?.takeIf { it.isNotBlank() },
+                isLocal = false,
+                isRemoteYt = t.isRemoteYt || t.id.startsWith("yt_") || t.uri.startsWith("yt://"),
+                isRemoteSc = t.isRemoteSc || t.id.startsWith("sc_") || t.uri.startsWith("sc://")
+            )
+        },
+        trackCount = p.trackCount,
+        createdAt = 0L,
+        updatedAt = 0L,
+        authorUsername = p.ownerUsername,
+        authorNickname = p.ownerName,
+        authorAvatarUrl = "",
+        authorIdenticonId = 1,
+        authorBadges = p.ownerBadges,
+        authorNickColorStart = "",
+        authorNickColorEnd = ""
+    )
+
+    private fun fromLlibDevice(d: LlibDevice): LorDeviceSession = LorDeviceSession(
+        sessionId = d.id,
+        deviceName = d.deviceName,
+        appClient = d.appClient,
+        createdAt = 0L,
+        lastActive = d.lastActive,
+        isCurrent = d.isCurrent
+    )
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -198,6 +386,7 @@ object LorAccountManager {
         } else {
             parsed.take(MAX_ACCOUNTS)
         }
+        syncLlibToken(token)
     }
 
     private fun encodeUserJson(user: LorUser): JSONObject = JSONObject()
@@ -214,6 +403,7 @@ object LorAccountManager {
         .put("has_github", user.hasGithub)
         .put("badges", org.json.JSONArray(user.badges))
         .put("nick_color_start", user.nickColorStart)
+        .put("nick_color_mid", user.nickColorMid)
         .put("nick_color_end", user.nickColorEnd)
         .put("public_id", user.publicId)
         .apply { user.favTrack?.let { put("fav_track", encodeFavTrack(it)) } }
@@ -267,12 +457,14 @@ object LorAccountManager {
                 .put("has_github", user.hasGithub)
                 .put("badges", org.json.JSONArray(user.badges))
                 .put("nick_color_start", user.nickColorStart)
+                .put("nick_color_mid", user.nickColorMid)
                 .put("nick_color_end", user.nickColorEnd)
                 .put("public_id", user.publicId)
                 .put("profile_bg_start", user.profileBgStart)
                 .put("profile_bg_end", user.profileBgEnd)
                 .put("limit_resets", user.limitResets)
                 .put("checkers_wins", user.checkersWins)
+                .put("pinned_achievement_id", user.pinnedAchievementId)
                 .apply {
                     user.favTrack?.let { put("fav_track", encodeFavTrack(it)) }
                 }
@@ -281,6 +473,7 @@ object LorAccountManager {
             saveAccountsList(context, updatedList)
         }
         ed.apply()
+        syncLlibToken(tok)
         authEventNonce++
     }
 
@@ -330,13 +523,15 @@ object LorAccountManager {
         hasGithub = o.optBoolean("has_github", false),
         badges = parseBadges(o),
         nickColorStart = o.optString("nick_color_start", ""),
+        nickColorMid = o.optString("nick_color_mid", ""),
         nickColorEnd = o.optString("nick_color_end", ""),
         publicId = o.optInt("public_id", 0),
         favTrack = parseFavTrack(o.optJSONObject("fav_track")),
         profileBgStart = o.optString("profile_bg_start", ""),
         profileBgEnd = o.optString("profile_bg_end", ""),
         limitResets = o.optInt("limit_resets", 1),
-        checkersWins = o.optInt("checkers_wins", 0)
+        checkersWins = o.optInt("checkers_wins", 0),
+        pinnedAchievementId = o.optInt("pinned_achievement_id", 0)
     )
 
     fun openOAuth(context: Context, provider: String) {
@@ -369,12 +564,30 @@ object LorAccountManager {
 
     suspend fun refreshMe(context: Context): Boolean = withContext(Dispatchers.IO) {
         val tok = token ?: return@withContext false
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(tok)
+            val res = LlibClient.auth.me()
+            return@withContext res.fold(
+                onSuccess = { u ->
+                    withContext(Dispatchers.Main) { persist(context, tok, fromLlibUser(u)) }
+                    true
+                },
+                onFailure = { e ->
+                    val msg = e.message.orEmpty()
+                    if (msg.contains("401") || msg.contains("Unauthorized", ignoreCase = true)) {
+                        withContext(Dispatchers.Main) { persist(context, null, null) }
+                    }
+                    false
+                }
+            )
+        }
         val origin = serverOrigin()
         if (origin.isBlank()) return@withContext false
         runCatching {
             val conn = (URL("$origin/auth/me").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 setRequestProperty("X-Device-Name", deviceNameHeader())
+                setRequestProperty("X-App-Client", "LorMusic ${com.lormusic.app.BuildConfig.VERSION_NAME}")
                 connectTimeout = 9000
                 readTimeout = 12000
                 setRequestProperty("Authorization", "Bearer $tok")
@@ -427,17 +640,38 @@ object LorAccountManager {
             }
         }
 
-    suspend fun sendEmailCode(email: String, purpose: String = "register"): Result<Unit> =
-        postJson("/auth/email/send-code", JSONObject().put("email", email.trim()).put("purpose", purpose)).map { Unit }
+    suspend fun sendEmailCode(email: String, purpose: String = "register"): Result<Unit> {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            LorServers.init()
+            return LlibClient.auth.sendEmailCode(email.trim(), purpose)
+        }
+        return postJson("/auth/email/send-code", JSONObject().put("email", email.trim()).put("purpose", purpose)).map { Unit }
+    }
 
-    suspend fun verifyEmailCode(email: String, code: String, purpose: String = "register"): Result<String> =
-        postJson(
+    suspend fun verifyEmailCode(email: String, code: String, purpose: String = "register"): Result<String> {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            LorServers.init()
+            return LlibClient.auth.verifyEmailCode(email.trim(), code.trim(), purpose)
+        }
+        return postJson(
             "/auth/email/verify-code",
             JSONObject().put("email", email.trim()).put("code", code.trim()).put("purpose", purpose)
         ).map { it.getString("verify_token") }
+    }
 
-    suspend fun registerWithEmail(context: Context, email: String, verifyToken: String, password: String): Result<LorUser> =
-        postJson(
+    suspend fun registerWithEmail(context: Context, email: String, verifyToken: String, password: String): Result<LorUser> {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            LorServers.init()
+            return LlibClient.auth.registerEmail(email.trim(), verifyToken, password).map { (tok, u) ->
+                val user = fromLlibUser(u)
+                withContext(Dispatchers.Main) {
+                    persist(context, tok, user)
+                    pendingProfileSetup = true
+                }
+                user
+            }
+        }
+        return postJson(
             "/auth/email/register",
             JSONObject().put("email", email.trim()).put("verify_token", verifyToken).put("password", password)
         ).map { json ->
@@ -450,6 +684,7 @@ object LorAccountManager {
             }
             user
         }
+    }
 
     suspend fun resetPassword(context: Context, email: String, verifyToken: String, password: String): Result<LorUser> =
         postJson(
@@ -463,8 +698,19 @@ object LorAccountManager {
             user
         }
 
-    suspend fun loginWithPassword(context: Context, login: String, password: String): Result<LorUser> =
-        postJson(
+    suspend fun loginWithPassword(context: Context, login: String, password: String): Result<LorUser> {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            LorServers.init()
+            return LlibClient.auth.loginEmail(login.trim(), password).map { (tok, u) ->
+                val user = fromLlibUser(u)
+                withContext(Dispatchers.Main) {
+                    persist(context, tok, user)
+                    pendingProfileSetup = !user.profileCompleted
+                }
+                user
+            }
+        }
+        return postJson(
             "/auth/login",
             JSONObject().put("login", login.trim()).put("password", password)
         ).map { json ->
@@ -477,6 +723,7 @@ object LorAccountManager {
             }
             user
         }
+    }
 
     suspend fun updateProfile(
         context: Context,
@@ -485,14 +732,42 @@ object LorAccountManager {
         bio: String,
         identiconId: Int,
         avatarBytes: ByteArray? = null,
+        avatarExt: String = "",
         bannerBytes: ByteArray? = null,
         bannerExt: String = "",
         clearAvatar: Boolean = false,
         nickColorStart: String? = null,
+        nickColorMid: String? = null,
         nickColorEnd: String? = null,
         profileBgStart: String? = null,
         profileBgEnd: String? = null
     ): Result<LorUser> {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            val avatarB64 = avatarBytes?.takeIf { it.isNotEmpty() }?.let { Base64.encodeToString(it, Base64.NO_WRAP) }
+            val bannerB64 = bannerBytes?.takeIf { it.isNotEmpty() }?.let { Base64.encodeToString(it, Base64.NO_WRAP) }
+            return LlibClient.auth.updateProfile(
+                nickname = nickname.trim(),
+                username = username.trim().removePrefix("@"),
+                bio = bio.trim(),
+                nickColorStart = nickColorStart ?: currentUser?.nickColorStart.orEmpty(),
+                nickColorMid = nickColorMid ?: currentUser?.nickColorMid.orEmpty(),
+                nickColorEnd = nickColorEnd ?: currentUser?.nickColorEnd.orEmpty(),
+                profileBgStart = profileBgStart ?: currentUser?.profileBgStart.orEmpty(),
+                profileBgEnd = profileBgEnd ?: currentUser?.profileBgEnd.orEmpty(),
+                avatarBase64 = avatarB64,
+                avatarExt = avatarExt,
+                bannerBase64 = bannerB64,
+                bannerExt = bannerExt
+            ).map { u ->
+                val user = fromLlibUser(u)
+                withContext(Dispatchers.Main) {
+                    persist(context, token, user)
+                    pendingProfileSetup = false
+                }
+                user
+            }
+        }
         val payload = JSONObject()
             .put("nickname", nickname.trim())
             .put("username", username.trim().removePrefix("@"))
@@ -500,11 +775,13 @@ object LorAccountManager {
             .put("identicon_id", identiconId.coerceIn(1, 6))
             .put("clear_avatar", clearAvatar)
             .put("nick_color_start", nickColorStart ?: currentUser?.nickColorStart.orEmpty())
+            .put("nick_color_mid", nickColorMid ?: currentUser?.nickColorMid.orEmpty())
             .put("nick_color_end", nickColorEnd ?: currentUser?.nickColorEnd.orEmpty())
             .put("profile_bg_start", profileBgStart ?: currentUser?.profileBgStart.orEmpty())
             .put("profile_bg_end", profileBgEnd ?: currentUser?.profileBgEnd.orEmpty())
         if (avatarBytes != null && avatarBytes.isNotEmpty()) {
             payload.put("avatar_b64", Base64.encodeToString(avatarBytes, Base64.NO_WRAP))
+            if (avatarExt.isNotBlank()) payload.put("avatar_ext", avatarExt)
         }
         if (bannerBytes != null && bannerBytes.isNotEmpty()) {
             payload.put("banner_b64", Base64.encodeToString(bannerBytes, Base64.NO_WRAP))
@@ -522,6 +799,14 @@ object LorAccountManager {
     }
 
     suspend fun setFavoriteTrack(context: Context, track: LorFavTrack?): Result<LorUser> {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return LlibClient.auth.setFavoriteTrack(toLlibFav(track)).mapCatching {
+                val updated = currentUser?.copy(favTrack = track) ?: throw IllegalStateException("Not logged in")
+                withContext(Dispatchers.Main) { persist(context, token, updated) }
+                updated
+            }
+        }
         val body = JSONObject().apply {
             if (track != null) put("track", encodeFavTrack(track)) else put("track", JSONObject.NULL)
         }
@@ -535,7 +820,12 @@ object LorAccountManager {
 
     suspend fun logout(context: Context) {
         val leavingId = currentUser?.id
-        runCatching { postJson("/auth/logout", JSONObject(), auth = true) }
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            runCatching { LlibClient.auth.logout() }
+        } else {
+            runCatching { postJson("/auth/logout", JSONObject(), auth = true) }
+        }
         withContext(Dispatchers.Main) {
             val remaining = savedAccounts.filterNot { it.user.id == leavingId }
             saveAccountsList(context, remaining)
@@ -594,6 +884,10 @@ object LorAccountManager {
 
     suspend fun fetchSessions(): List<LorDeviceSession> = withContext(Dispatchers.IO) {
         val tok = token ?: return@withContext emptyList()
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(tok)
+            return@withContext LlibClient.auth.devices().getOrDefault(emptyList()).map(::fromLlibDevice)
+        }
         val origin = serverOrigin()
         if (origin.isBlank()) return@withContext emptyList()
         runCatching {
@@ -603,6 +897,7 @@ object LorAccountManager {
                 readTimeout = 15000
                 setRequestProperty("Authorization", "Bearer $tok")
                 setRequestProperty("X-Device-Name", deviceNameHeader())
+                setRequestProperty("X-App-Client", "LorMusic ${com.lormusic.app.BuildConfig.VERSION_NAME}")
             }
             try {
                 if (conn.responseCode != 200) return@runCatching emptyList()
@@ -613,6 +908,7 @@ object LorAccountManager {
                     LorDeviceSession(
                         sessionId = o.optString("session_id"),
                         deviceName = o.optString("device_name", "LorMusic Device"),
+                        appClient = o.optString("app_client", ""),
                         createdAt = o.optLong("created_at", 0L),
                         lastActive = o.optLong("last_active", 0L),
                         isCurrent = o.optBoolean("is_current", false)
@@ -625,6 +921,10 @@ object LorAccountManager {
     }
 
     suspend fun revokeSession(sessionId: String = "", allOthers: Boolean = false): Boolean = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return@withContext LlibClient.auth.revokeDevice(sessionId).isSuccess
+        }
         runCatching {
             postJson(
                 "/auth/sessions/revoke",
@@ -636,6 +936,11 @@ object LorAccountManager {
     }
 
     suspend fun fetchPublicUser(userId: String): LorPublicUser? = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            if (userId.isBlank()) return@withContext null
+            LorServers.init()
+            return@withContext LlibClient.auth.publicProfile(userId).getOrNull()?.let(::fromLlibPublicUser)
+        }
         val origin = serverOrigin()
         if (origin.isBlank() || userId.isBlank()) return@withContext null
         runCatching {
@@ -659,11 +964,13 @@ object LorAccountManager {
                     createdAt = u.optLong("created_at", 0L),
                     badges = parseBadges(u),
                     nickColorStart = u.optString("nick_color_start", ""),
+                    nickColorMid = u.optString("nick_color_mid", ""),
                     nickColorEnd = u.optString("nick_color_end", ""),
                     publicId = u.optInt("public_id", 0),
                     favTrack = parseFavTrack(u.optJSONObject("fav_track")),
                     profileBgStart = u.optString("profile_bg_start", ""),
-                    profileBgEnd = u.optString("profile_bg_end", "")
+                    profileBgEnd = u.optString("profile_bg_end", ""),
+                    pinnedAchievementId = u.optInt("pinned_achievement_id", 0)
                 )
             } finally {
                 conn.disconnect()
@@ -672,6 +979,11 @@ object LorAccountManager {
     }
 
     suspend fun fetchNewsComments(postId: String): List<NewsComment> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            if (postId.isBlank()) return@withContext emptyList()
+            LorServers.init()
+            return@withContext LlibClient.news.listComments(postId).getOrDefault(emptyList()).map(::fromLlibComment)
+        }
         val origin = serverOrigin()
         if (origin.isBlank() || postId.isBlank()) return@withContext emptyList()
         runCatching {
@@ -699,11 +1011,18 @@ object LorAccountManager {
                         identiconId = o.optInt("identicon_id", 1).coerceIn(1, 6),
                         badges = parseBadges(o),
                         nickColorStart = o.optString("nick_color_start", ""),
+                        nickColorMid = o.optString("nick_color_mid", ""),
                         nickColorEnd = o.optString("nick_color_end", ""),
                         replyToId = o.optString("reply_to_id", ""),
                         replyToAuthor = o.optString("reply_to_author", ""),
                         replyToText = o.optString("reply_to_text", ""),
-                        imageUrl = o.optString("image_url", "")
+                        imageUrl = o.optString("image_url", ""),
+                        voiceUrl = o.optString("voice_url", ""),
+                        voiceDurationMs = o.optLong("voice_duration_ms", 0L),
+                        voiceWaveform = o.optString("voice_waveform", "").split(",").mapNotNull { it.trim().toIntOrNull() },
+                        fileUrl = o.optString("file_url", ""),
+                        fileName = o.optString("file_name", ""),
+                        fileSize = o.optLong("file_size", 0L)
                     )
                 }
             } finally {
@@ -718,8 +1037,27 @@ object LorAccountManager {
         replyToId: String = "",
         replyToAuthor: String = "",
         replyToText: String = "",
-        imageBytes: ByteArray? = null
+        imageBytes: ByteArray? = null,
+        voiceBytes: ByteArray? = null,
+        voiceDurationMs: Long = 0L,
+        voiceWaveform: String = "",
+        fileBytes: ByteArray? = null,
+        fileName: String = ""
     ): Result<NewsComment> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return@withContext LlibClient.news.postComment(
+                postId = postId,
+                text = text.trim(),
+                replyToId = replyToId,
+                imageBase64 = imageBytes?.takeIf { it.isNotEmpty() }?.let { Base64.encodeToString(it, Base64.NO_WRAP) },
+                voiceBase64 = voiceBytes?.takeIf { it.isNotEmpty() }?.let { Base64.encodeToString(it, Base64.NO_WRAP) },
+                voiceDurationMs = voiceDurationMs,
+                voiceWaveform = voiceWaveform,
+                fileBase64 = fileBytes?.takeIf { it.isNotEmpty() }?.let { Base64.encodeToString(it, Base64.NO_WRAP) },
+                fileName = fileName
+            ).map(::fromLlibComment)
+        }
         runCatching {
             val payload = JSONObject()
                 .put("post_id", postId)
@@ -729,6 +1067,15 @@ object LorAccountManager {
                 .put("reply_to_text", replyToText)
             if (imageBytes != null && imageBytes.isNotEmpty()) {
                 payload.put("image_b64", Base64.encodeToString(imageBytes, Base64.NO_WRAP))
+            }
+            if (voiceBytes != null && voiceBytes.isNotEmpty()) {
+                payload.put("voice_b64", Base64.encodeToString(voiceBytes, Base64.NO_WRAP))
+                payload.put("voice_duration_ms", voiceDurationMs)
+                if (voiceWaveform.isNotBlank()) payload.put("voice_waveform", voiceWaveform)
+            }
+            if (fileBytes != null && fileBytes.isNotEmpty()) {
+                payload.put("file_b64", Base64.encodeToString(fileBytes, Base64.NO_WRAP))
+                payload.put("file_name", fileName.ifBlank { "file" })
             }
             val res = postJson("/news/comments", payload, auth = true).getOrThrow()
             val o = res.getJSONObject("comment")
@@ -744,19 +1091,31 @@ object LorAccountManager {
                 identiconId = o.optInt("identicon_id", 1).coerceIn(1, 6),
                 badges = parseBadges(o),
                 nickColorStart = o.optString("nick_color_start", ""),
+                nickColorMid = o.optString("nick_color_mid", ""),
                 nickColorEnd = o.optString("nick_color_end", ""),
                 replyToId = o.optString("reply_to_id", ""),
                 replyToAuthor = o.optString("reply_to_author", ""),
                 replyToText = o.optString("reply_to_text", ""),
-                imageUrl = o.optString("image_url", "")
+                imageUrl = o.optString("image_url", ""),
+                voiceUrl = o.optString("voice_url", ""),
+                voiceDurationMs = o.optLong("voice_duration_ms", 0L),
+                voiceWaveform = o.optString("voice_waveform", "").split(",").mapNotNull { it.trim().toIntOrNull() },
+                fileUrl = o.optString("file_url", ""),
+                fileName = o.optString("file_name", ""),
+                fileSize = o.optLong("file_size", 0L)
             )
         }
     }
 
     suspend fun searchUsers(query: String): List<LorPublicUser> = withContext(Dispatchers.IO) {
-        val origin = serverOrigin()
         val q = query.trim().removePrefix("@")
-        if (origin.isBlank() || q.isBlank()) return@withContext emptyList()
+        if (q.isBlank()) return@withContext emptyList()
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            LorServers.init()
+            return@withContext LlibClient.auth.searchUsers(q).getOrDefault(emptyList()).map(::fromLlibPublicUser)
+        }
+        val origin = serverOrigin()
+        if (origin.isBlank()) return@withContext emptyList()
         runCatching {
             val url = "$origin/users/search?q=${URLEncoder.encode(q, "UTF-8")}"
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -781,6 +1140,7 @@ object LorAccountManager {
                         createdAt = u.optLong("created_at", 0L),
                         badges = parseBadges(u),
                         nickColorStart = u.optString("nick_color_start", ""),
+                        nickColorMid = u.optString("nick_color_mid", ""),
                         nickColorEnd = u.optString("nick_color_end", ""),
                         publicId = u.optInt("public_id", 0),
                         favTrack = parseFavTrack(u.optJSONObject("fav_track")),
@@ -851,6 +1211,11 @@ object LorAccountManager {
     }
 
     suspend fun fetchPublicPlaylists(ownerId: String = ""): List<LorPublicPlaylist> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            LorServers.init()
+            val all = LlibClient.playlists.list().getOrDefault(emptyList()).map(::fromLlibPlaylist)
+            return@withContext if (ownerId.isNotBlank()) all.filter { it.ownerId == ownerId } else all
+        }
         val origin = serverOrigin()
         if (origin.isBlank()) return@withContext emptyList()
         runCatching {
@@ -876,6 +1241,14 @@ object LorAccountManager {
         description: String = "",
         tracks: List<com.lormusic.app.model.Song> = emptyList()
     ): Result<LorPublicPlaylist> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return@withContext LlibClient.playlists.create(
+                name = name.trim(),
+                description = description.trim(),
+                tracks = tracks.map(::toLlibTrack)
+            ).map(::fromLlibPlaylist)
+        }
         runCatching {
             val arr = org.json.JSONArray()
             tracks.forEach { arr.put(encodePublicTrack(it)) }
@@ -892,6 +1265,10 @@ object LorAccountManager {
         playlistId: String,
         song: com.lormusic.app.model.Song
     ): Result<LorPublicPlaylist> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return@withContext LlibClient.playlists.addTrack(playlistId, toLlibTrack(song)).map(::fromLlibPlaylist)
+        }
         runCatching {
             val body = JSONObject()
                 .put("playlist_id", playlistId)
@@ -901,10 +1278,33 @@ object LorAccountManager {
         }
     }
 
+    suspend fun updatePublicPlaylist(
+        playlistId: String,
+        name: String,
+        description: String
+    ): Result<LorPublicPlaylist> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return@withContext LlibClient.playlists.update(playlistId, name.trim(), description.trim()).map(::fromLlibPlaylist)
+        }
+        runCatching {
+            val body = JSONObject()
+                .put("playlist_id", playlistId)
+                .put("name", name.trim())
+                .put("description", description.trim())
+            val res = postJson("/playlists/public/update", body, auth = true).getOrThrow()
+            parsePublicPlaylist(res.getJSONObject("playlist"))
+        }
+    }
+
     suspend fun removeTrackFromPublicPlaylist(
         playlistId: String,
         trackId: String
     ): Result<LorPublicPlaylist> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return@withContext LlibClient.playlists.removeTrack(playlistId, trackId).map(::fromLlibPlaylist)
+        }
         runCatching {
             val body = JSONObject()
                 .put("playlist_id", playlistId)
@@ -915,12 +1315,27 @@ object LorAccountManager {
     }
 
     suspend fun deletePublicPlaylist(playlistId: String): Boolean = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return@withContext LlibClient.playlists.delete(playlistId).isSuccess
+        }
         runCatching {
             postJson("/playlists/public/delete", JSONObject().put("playlist_id", playlistId), auth = true).isSuccess
         }.getOrDefault(false)
     }
 
     suspend fun useLorraineLimitReset(context: Context): Result<Int> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return@withContext LlibClient.lorraine.resetLimit().map { remaining ->
+                val cur = currentUser
+                if (cur != null) {
+                    withContext(Dispatchers.Main) { persist(context, token, cur.copy(limitResets = remaining)) }
+                }
+                com.lormusic.app.LorraineStore.resetLimitsNow(context)
+                remaining
+            }
+        }
         postJson("/auth/lorraine/reset-limit", JSONObject(), auth = true).map { json ->
             val remaining = json.optInt("limit_resets", 0)
             val cur = currentUser
@@ -942,6 +1357,19 @@ object LorAccountManager {
     )
 
     suspend fun recordCheckersWin(context: Context): Result<CheckersWinResult> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            val prevWins = currentUser?.checkersWins ?: 0
+            return@withContext LlibClient.auth.recordCheckersWin().map { u ->
+                val user = fromLlibUser(u)
+                withContext(Dispatchers.Main) { persist(context, token, user) }
+                CheckersWinResult(
+                    wins = user.checkersWins,
+                    badgeAwarded = user.badges.size > (currentUser?.badges?.size ?: 0),
+                    resetAwarded = user.checkersWins > prevWins && user.checkersWins % 5 == 0
+                )
+            }
+        }
         postJson("/auth/checkers/win", JSONObject(), auth = true).map { json ->
             val uObj = json.optJSONObject("user")
             if (uObj != null) {
@@ -957,19 +1385,60 @@ object LorAccountManager {
     }
 
     suspend fun deleteNewsComment(commentId: String): Boolean = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return@withContext LlibClient.news.deleteComment(commentId).isSuccess
+        }
         runCatching {
             postJson("/news/comments/delete", JSONObject().put("comment_id", commentId), auth = true)
             true
         }.getOrDefault(false)
     }
 
+    suspend fun editNewsComment(commentId: String, newText: String): Result<String> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return@withContext LlibClient.news.editComment(commentId, newText.trim())
+        }
+        postJson("/news/comments/edit", JSONObject().put("comment_id", commentId).put("text", newText.trim()), auth = true)
+            .map { it.optString("text", newText.trim()) }
+    }
+
+    suspend fun setPinnedAchievement(context: Context, achievementId: Int): Boolean = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            val res = LlibClient.auth.setPinnedAchievement(achievementId)
+            res.onSuccess { u ->
+                withContext(Dispatchers.Main) { persist(context, token, fromLlibUser(u)) }
+            }
+            return@withContext res.isSuccess
+        }
+        val res = postJson("/auth/pinned-achievement", JSONObject().put("achievement_id", achievementId), auth = true)
+        res.onSuccess { json ->
+            val uObj = json.optJSONObject("user")
+            val updated = if (uObj != null) parseUser(uObj) else currentUser?.copy(pinnedAchievementId = achievementId)
+            if (updated != null) {
+                withContext(Dispatchers.Main) { persist(context, token, updated, uObj) }
+            }
+        }
+        res.isSuccess
+    }
+
     suspend fun createQrLogin(): Result<Pair<String, String>> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            LorServers.init()
+            return@withContext LlibClient.auth.createQrLogin()
+        }
         postJson("/auth/qr/create", JSONObject(), auth = false).mapCatching { o ->
             o.getString("code") to o.getString("qr_payload")
         }
     }
 
     suspend fun approveQrLogin(rawCodeOrUrl: String): Result<Unit> = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            syncLlibToken(token)
+            return@withContext LlibClient.auth.approveQrLogin(rawCodeOrUrl.trim())
+        }
         postJson(
             "/auth/qr/approve",
             JSONObject().put("code", rawCodeOrUrl.trim()).put("device_name", deviceNameHeader()),
@@ -978,6 +1447,26 @@ object LorAccountManager {
     }
 
     suspend fun pollQrLogin(context: Context, code: String): String = withContext(Dispatchers.IO) {
+        if (useLlib && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            if (code.isBlank()) return@withContext "expired"
+            LorServers.init()
+            val res = LlibClient.auth.pollQrLogin(code)
+            return@withContext res.fold(
+                onSuccess = { (tok, u) ->
+                    if (tok.isNotBlank() && u != null) {
+                        val user = fromLlibUser(u)
+                        withContext(Dispatchers.Main) {
+                            persist(context, tok, user)
+                            pendingProfileSetup = !user.profileCompleted
+                        }
+                        "approved"
+                    } else {
+                        "pending"
+                    }
+                },
+                onFailure = { "pending" }
+            )
+        }
         val origin = serverOrigin()
         if (origin.isBlank() || code.isBlank()) return@withContext "expired"
         runCatching {
@@ -986,6 +1475,7 @@ object LorAccountManager {
                 connectTimeout = 8000
                 readTimeout = 10000
                 setRequestProperty("X-Device-Name", deviceNameHeader())
+                setRequestProperty("X-App-Client", "LorMusic ${com.lormusic.app.BuildConfig.VERSION_NAME}")
             }
             try {
                 if (conn.responseCode != 200) return@runCatching "pending"

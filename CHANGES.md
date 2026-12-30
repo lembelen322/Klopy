@@ -1,5 +1,13 @@
 # Klopy changelog
 
+## 1.2.0
+- Base: LorMusic 1.10.2 (3-way merge of 1.10.0 -> 1.10.2: updated comments with voice/files, 3-color gradient nicks, video avatars, tablet side nav rail, checkers improvements, YouTube Music updates, LiquidMenu fixes).
+- Full LLIB 1.10.2 integration: LorMusic accounts (email/password login, registration, QR login, profile editing, favorite track, devices, public profiles, user search), public playlists, news comments (including voice & files), emoji store, pinned achievements, checkers wins — all routed through `LlibClient` when `LLIB_FORK_KEY` is configured.
+- Track lists redesigned in iOS / Apple Music style: 8dp rounded artwork with subtle border, 0.5dp inset hairline dividers, crisp typography, horizontal ellipsis menu.
+- Settings redesigned in iOS inset-grouped style: 14dp grouped cards, 30dp colorful iOS icon badges, 0.5dp inset dividers, muted descriptions and disclosure chevrons.
+- New SF-Symbols-inspired icon set (`ui/icons/IosSymbols.kt`) mapped globally in `KlopyIcons.kt` (35+ top glyphs replaced; cat paw kept for Favorites).
+- Version 1.2.0, versionCode 8.
+
 ## 1.1.0
 - Base: LorMusic 1.10.0 (unified catalog, accounts, cloud sync, public playlists, new lyrics screen, checkers, upstream catalog animation with predictive back).
 - iOS style: switches, spinners, Klopy alerts, iOS progress/volume bars on by default, rounder shapes, iOS Blue accent, test iOS launcher icon.

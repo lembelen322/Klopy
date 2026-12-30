@@ -89,7 +89,7 @@ object KlopyIcons {
             source.name.startsWith("Klopy.") -> source
             source.name in filledHeart -> PawFilled
             source.name in outlinedHeart -> PawOutline
-            else -> rebuild(source)
+            else -> IosSymbols.match(source.name) ?: rebuild(source)
         }
         cache[source] = result
         return result

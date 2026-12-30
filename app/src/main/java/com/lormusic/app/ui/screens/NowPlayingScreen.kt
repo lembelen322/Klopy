@@ -191,8 +191,30 @@ fun NowPlayingScreen(
     val playButtonContentColor = if (useDynamicPlayerColors) getContrastingContentColor(effectiveAccentColor) else MaterialTheme.colorScheme.onPrimary
 
     val playerChromeHaze = remember { HazeState() }
+    val playerBgColor = MaterialTheme.colorScheme.background
     val playerChromeBackdrop = androidx.compose.runtime.key(showLyrics) {
         com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+    }
+    val playerMenuBackdrop = androidx.compose.runtime.key(showLyrics) {
+        com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+    }
+    val playerAppBackdrop = androidx.compose.runtime.key(showLyrics) {
+        rememberLayerBackdrop(onDraw = {
+            drawRect(playerBgColor)
+            drawContent()
+        })
+    }
+    val playerBgAppBackdrop = androidx.compose.runtime.key(showLyrics) {
+        rememberLayerBackdrop(onDraw = {
+            drawRect(playerBgColor)
+            drawContent()
+        })
+    }
+    val playerMenuGlassSource = remember(playerMenuBackdrop) {
+        com.lormusic.app.ui.components.NtBackdropAdapter(playerMenuBackdrop)
+    }
+    val playerMenuGlassBackdrops = remember(playerMenuGlassSource) {
+        io.github.ntvien.liquidglass.GlassBackdrops(playerMenuGlassSource, playerMenuGlassSource, samplesContent = true)
     }
     val playerGlassSource = remember(playerChromeBackdrop) {
         com.lormusic.app.ui.components.NtBackdropAdapter(playerChromeBackdrop)
@@ -205,6 +227,11 @@ fun NowPlayingScreen(
         modifier = Modifier
             .fillMaxSize()
             .then(
+                if (useLiquidGlass && isLiquidGlassSupported()) {
+                    Modifier.layerBackdrop(playerAppBackdrop).playerLayerBackdrop(playerMenuBackdrop)
+                } else Modifier
+            )
+            .then(
                 if (showSleepDialog && enableBlur && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                     Modifier.blur(24.dp)
                 } else {
@@ -216,7 +243,7 @@ fun NowPlayingScreen(
         Box(
             Modifier.matchParentSize()
                 .then(if (useLiquidGlass && isLiquidGlassSupported()) {
-                    Modifier.playerLayerBackdrop(playerChromeBackdrop).hazeSource(playerChromeHaze)
+                    Modifier.layerBackdrop(playerBgAppBackdrop).playerLayerBackdrop(playerChromeBackdrop).hazeSource(playerChromeHaze)
                 } else Modifier.hazeSource(playerChromeHaze))
                 .background(MaterialTheme.colorScheme.background)
         ) {
@@ -227,6 +254,7 @@ fun NowPlayingScreen(
 
         }
 
+        CompositionLocalProvider(LocalAppBackdrop provides playerBgAppBackdrop) {
         Box(Modifier.fillMaxSize().beneath(lyricsWindow).hazeSource(playerChromeHaze)) {
                 Column(
                     modifier = Modifier
@@ -293,11 +321,23 @@ fun NowPlayingScreen(
                             )
                         }
                         var menuButtonBounds by remember { mutableStateOf<androidx.compose.ui.unit.IntRect?>(null) }
-                        DisposableEffect(playerChromeHaze) {
+                        DisposableEffect(playerChromeHaze, playerMenuBackdrop, playerAppBackdrop, playerMenuGlassBackdrops) {
                             com.lormusic.app.ui.components.SongActionAnchor.playerHaze = playerChromeHaze
+                            com.lormusic.app.ui.components.SongActionAnchor.playerModernBackdrop = playerMenuBackdrop
+                            com.lormusic.app.ui.components.SongActionAnchor.playerAppBackdrop = playerAppBackdrop
+                            com.lormusic.app.ui.components.SongActionAnchor.playerGlassBackdrops = playerMenuGlassBackdrops
                             onDispose {
                                 if (com.lormusic.app.ui.components.SongActionAnchor.playerHaze === playerChromeHaze) {
                                     com.lormusic.app.ui.components.SongActionAnchor.playerHaze = null
+                                }
+                                if (com.lormusic.app.ui.components.SongActionAnchor.playerModernBackdrop === playerMenuBackdrop) {
+                                    com.lormusic.app.ui.components.SongActionAnchor.playerModernBackdrop = null
+                                }
+                                if (com.lormusic.app.ui.components.SongActionAnchor.playerAppBackdrop === playerAppBackdrop) {
+                                    com.lormusic.app.ui.components.SongActionAnchor.playerAppBackdrop = null
+                                }
+                                if (com.lormusic.app.ui.components.SongActionAnchor.playerGlassBackdrops === playerMenuGlassBackdrops) {
+                                    com.lormusic.app.ui.components.SongActionAnchor.playerGlassBackdrops = null
                                 }
                             }
                         }
@@ -305,6 +345,9 @@ fun NowPlayingScreen(
                             onClick = {
                                 com.lormusic.app.ui.components.SongActionAnchor.bounds = menuButtonBounds
                                 com.lormusic.app.ui.components.SongActionAnchor.playerHaze = playerChromeHaze
+                                com.lormusic.app.ui.components.SongActionAnchor.playerModernBackdrop = playerMenuBackdrop
+                                com.lormusic.app.ui.components.SongActionAnchor.playerAppBackdrop = playerAppBackdrop
+                                com.lormusic.app.ui.components.SongActionAnchor.playerGlassBackdrops = playerMenuGlassBackdrops
                                 onOpenSongActions()
                             },
                             modifier = Modifier
@@ -459,6 +502,71 @@ fun NowPlayingScreen(
                     }
 
                     Spacer(Modifier.height(4.dp))
+
+                    // Redesigned micro-lyrics line directly below artist (Photo 4)
+                    val activeMicroLyric = remember(lyrics, positionMs, isLoadingLyrics) {
+                        val valid = lyrics.filter { !it.isTranslation && !it.isInstrumental && it.content.isNotBlank() }
+                        if (valid.isEmpty()) {
+                            -1 to if (isLoadingLyrics) strings.searchingLyrics else strings.lyrics
+                        } else {
+                            val hasSynced = valid.any { it.timeStampMs > 0L }
+                            if (hasSynced) {
+                                val idx = valid.indexOfLast { it.timeStampMs <= positionMs + 180L }.coerceAtLeast(0)
+                                idx to valid[idx].content
+                            } else {
+                                0 to valid.first().content
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { lyricsBanner = it.boundsInRoot() }
+                            .graphicsLayer {
+                                alpha = if (lyricsWindow.visible && !lyricsFromCover) {
+                                    (1f - lyricsWindow.progress.value * 2.4f).coerceIn(0f, 1f)
+                                } else 1f
+                            }
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                openLyrics(fromCover = false)
+                            }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AnimatedContent(
+                            targetState = activeMicroLyric,
+                            transitionSpec = {
+                                val forward = targetState.first >= initialState.first
+                                if (forward) {
+                                    (slideInVertically(tween(260)) { it / 2 } + fadeIn(tween(220))) togetherWith
+                                        (slideOutVertically(tween(220)) { -it / 2 } + fadeOut(tween(180)))
+                                } else {
+                                    (slideInVertically(tween(260)) { -it / 2 } + fadeIn(tween(220))) togetherWith
+                                        (slideOutVertically(tween(220)) { it / 2 } + fadeOut(tween(180)))
+                                }
+                            },
+                            label = "microLyricsSlide",
+                            modifier = Modifier.weight(1f, fill = false)
+                        ) { (_, lineText) ->
+                            Text(
+                                text = lineText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White.copy(alpha = 0.94f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = strings.lyrics,
+                            tint = Color.White.copy(alpha = 0.65f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
 
                     if (com.lormusic.app.service.autoMixActive) {
                         Text("AutoMix", style = MaterialTheme.typography.labelSmall, color = effectiveAccentColor)
@@ -720,45 +828,11 @@ fun NowPlayingScreen(
                         )
                     }
 
-                    Spacer(Modifier.height(4.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onGloballyPositioned { lyricsBanner = it.boundsInRoot() }
-                            .graphicsLayer { alpha = if (lyricsWindow.visible && !lyricsFromCover) 0f else 1f }
-                    ) {
-                        LiveBottomLyricBanner(
-                            activeLine = activeLyricLine,
-                            isLoadingLyrics = isLoadingLyrics,
-                            isPlaying = isPlaying,
-                            accentColor = effectiveAccentColor,
-                            onClick = {
-                                view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                                openLyrics(fromCover = false)
-                            }
-                        )
-                    }
                 }
         }
+        }
 
-        LiquidWindow(
-            state = lyricsWindow,
-            open = showLyrics,
-            origin = lyricsOrigin,
-            onBack = { showLyrics = false },
-            originCorner = if (lyricsFromCover) 30.dp else 22.dp,
-            shrink = true,
-            cover = {
-                if (lyricsFromCover) {
-                    SongArtwork(song.coverColorSeed, Modifier.fillMaxSize(), song.albumArtUri, song.uri, cornerRadius = 0.dp, large = true)
-                } else {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)), contentAlignment = Alignment.Center) {
-                        LiveBottomLyricBanner(activeLine = activeLyricLine, isLoadingLyrics = isLoadingLyrics, isPlaying = isPlaying, accentColor = effectiveAccentColor, onClick = {})
-                    }
-                }
-            }
-        ) {
+        val lyricsContent: @Composable () -> Unit = {
             Box(Modifier.fillMaxSize()) {
                 LyricsScreen(
                     speed = playbackSpeed,
@@ -802,6 +876,25 @@ fun NowPlayingScreen(
                     }
                 )
             }
+        }
+
+        LiquidWindow(
+            state = lyricsWindow,
+            open = showLyrics,
+            origin = lyricsOrigin,
+            onBack = { showLyrics = false },
+            originCorner = if (lyricsFromCover) 30.dp else 18.dp,
+            shrink = true,
+            softClose = !lyricsFromCover,
+            cover = if (lyricsFromCover) {
+                {
+                    SongArtwork(song.coverColorSeed, Modifier.fillMaxSize(), song.albumArtUri, song.uri, cornerRadius = 0.dp, large = true)
+                }
+            } else {
+                null
+            }
+        ) {
+            lyricsContent()
         }
     }
 
@@ -2170,10 +2263,21 @@ internal fun Modifier.lyricsGlassBubble(
     if (!isLiquidGlass || !isLiquidGlassSupported() || com.lormusic.app.ui.components.LocalPureMaterialYou.current) {
         return liquidGlassBubble(shape, hazeState, enableBlur, isLiquidGlass)
     }
-    val surface = MaterialTheme.colorScheme.surface
-    val style = com.lormusic.app.ui.components.headerGlassStyle(enableBlur)
+    // High-refraction crystal-clear Liquid Glass with chromatic aberration over LivingArtwork + lyrics
+    val style = io.github.ntvien.liquidglass.GlassDefaults.card().copy(
+        blur = if (enableBlur) 14.dp else 0.dp,
+        lensHeight = 30.dp,
+        lensAmount = 88.dp,
+        chromaticAberration = true,
+        vibrancy = true,
+        surface = Color.White.copy(alpha = 0.08f),
+        fallbackSurface = Color(0xFF1A1A22).copy(alpha = 0.85f),
+        shadowRadius = 0.dp,
+        highlightWidth = 1.dp,
+        highlightAlpha = 0.85f
+    )
     return modernLiquidGlass(
-        style = style.copy(blur = 44.dp, surface = surface.copy(alpha = .78f), fallbackSurface = surface.copy(alpha = .96f)),
+        style = style,
         shape = shape,
         interaction = io.github.ntvien.liquidglass.rememberGlassInteraction()
     )

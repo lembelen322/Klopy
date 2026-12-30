@@ -140,6 +140,7 @@ enum class AppAccentColor(
     GREY_CAT("Grey Cat", 0xFF8EA0BF, lightHex = 0xFFC3CFE4, deepHex = 0xFF3A4660),
     GREEN_EYES("Green Eyes", 0xFF8FB35A, lightHex = 0xFFC6E09A, deepHex = 0xFF3E5424),
     IOS_BLUE("iOS Blue", 0xFF0A84FF, lightHex = 0xFF64B5FF, deepHex = 0xFF0A3D73),
+    MONOCHROME("Monochrome", 0xFFFFFFFF, lightHex = 0xFFD4D4D4, deepHex = 0xFF474747),
     PIXEL_BLUE("Pixel Blue", 0xFF6489D8),
     SOFT_LAVENDER("Soft Lavender", 0xFFA18BD4),
     SAGE_GREEN("Sage Green", 0xFF719B83),

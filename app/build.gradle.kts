@@ -28,8 +28,8 @@ android {
         val llibForkKey = (llibProps.getProperty("LLIB_FORK_KEY") ?: System.getenv("LLIB_FORK_KEY") ?: "")
             .filter { it.isLetterOrDigit() || it == '_' || it == '-' }
         buildConfigField("String", "LLIB_FORK_KEY", "\"$llibForkKey\"")
-        versionCode = 7
-        versionName = "1.1.0"
+        versionCode = 8
+        versionName = "1.2.0"
     }
 
     val keystorePropsFile = rootProject.file("keystore.properties")
@@ -83,7 +83,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(files("libs/llib-1.0.0.aar"))
+    implementation(files("libs/llib-1.10.2.aar"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     implementation("androidx.core:core-ktx:1.19.0")

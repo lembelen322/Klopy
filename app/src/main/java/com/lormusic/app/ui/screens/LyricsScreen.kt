@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.toSize
 import com.lormusic.app.ui.components.beneath
@@ -163,6 +164,16 @@ internal fun LyricsScreen(
     val strings = LocalStrings.current
     val context = LocalContext.current
     val view = LocalView.current
+    val keepScreenOnInLyrics by remember(context) { com.lormusic.app.ui.components.lyricsKeepScreenOnPreference(context) }
+    val blurInactiveLyrics by remember(context) { com.lormusic.app.ui.components.lyricsBlurInactivePreference(context) }
+    DisposableEffect(view, keepScreenOnInLyrics) {
+        if (keepScreenOnInLyrics) {
+            view.keepScreenOn = true
+        }
+        onDispose {
+            view.keepScreenOn = false
+        }
+    }
     val lyricsHazeState = remember { HazeState() }
     val lyricsModernBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val lyricsGlassBackdrops = remember(lyricsModernBackdrop) {
@@ -227,7 +238,7 @@ internal fun LyricsScreen(
                                 Spacer(Modifier.height(14.dp))
                                 FilledTonalButton(onClick = onRefresh) { Icon(Icons.Filled.Refresh, contentDescription = null); Spacer(Modifier.width(6.dp)); Text(strings.retrySearch) }
                             }
-                            synced -> com.lormusic.app.ui.components.RunningLyrics(lyrics, active, { clock.now }, isPlaying, look, onSeekToLine, { touches++ }, modifier, mist = enableBlur, length = durationMs)
+                            synced -> com.lormusic.app.ui.components.RunningLyrics(lyrics, active, { clock.now }, isPlaying, look, onSeekToLine, { touches++ }, modifier, mist = enableBlur && blurInactiveLyrics, length = durationMs)
                             else -> {
                                 val plain = remember(lyrics) { lyrics.filter { !it.isInstrumental } }
                                 LazyColumn(modifier.pointerInput(Unit) { detectTapGestures { touches++ } }, contentPadding = PaddingValues(start = 26.dp, end = 26.dp, top = 28.dp, bottom = 150.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -345,9 +356,13 @@ internal fun LyricsScreen(
 
                             val showSyncedTab = hasSyncedLyrics || !hasPlainLyrics
                             val syncedSelected = showSyncedTab && displayMode == AkeLyricsMode.SYNCED
+                            var isDraggingPill by remember { mutableStateOf(false) }
+                            var dragPillBias by remember { mutableFloatStateOf(if (syncedSelected) -1f else 1f) }
+                            var pillWidthPx by remember { mutableFloatStateOf(1f) }
+                            val targetBias = if (!showSyncedTab) 0f else if (syncedSelected) -1f else 1f
                             val animatedBias by animateFloatAsState(
-                                targetValue = if (!showSyncedTab) 0f else if (syncedSelected) -1f else 1f,
-                                animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+                                targetValue = if (isDraggingPill && showSyncedTab) dragPillBias else targetBias,
+                                animationSpec = if (isDraggingPill) tween(0) else spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
                                 label = "lyricsPillBias"
                             )
                             val indicatorFraction by animateFloatAsState(
@@ -366,6 +381,30 @@ internal fun LyricsScreen(
                                         enableBlur = enableBlur,
                                         isLiquidGlass = useLiquidGlass
                                     )
+                                    .onSizeChanged { pillWidthPx = it.width.toFloat().coerceAtLeast(1f) }
+                                    .pointerInput(showSyncedTab, syncedSelected) {
+                                        if (!showSyncedTab) return@pointerInput
+                                        detectHorizontalDragGestures(
+                                            onDragStart = {
+                                                isDraggingPill = true
+                                                dragPillBias = if (syncedSelected) -1f else 1f
+                                            },
+                                            onDragCancel = { isDraggingPill = false },
+                                            onDragEnd = {
+                                                val nextMode = if (dragPillBias < 0f) AkeLyricsMode.SYNCED else AkeLyricsMode.PLAIN
+                                                if (nextMode != displayMode) {
+                                                    displayMode = nextMode
+                                                    view.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                                                }
+                                                isDraggingPill = false
+                                            },
+                                            onHorizontalDrag = { change, dragAmount ->
+                                                change.consume()
+                                                val halfW = (pillWidthPx * 0.5f).coerceAtLeast(1f)
+                                                dragPillBias = (dragPillBias + (dragAmount / halfW) * 2f).coerceIn(-1f, 1f)
+                                            }
+                                        )
+                                    }
                                     .padding(3.dp)
                             ) {
                                 Box(
@@ -381,6 +420,12 @@ internal fun LyricsScreen(
                                     modifier = Modifier.fillMaxSize(),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    val pillProgress = if (showSyncedTab) ((animatedBias + 1f) / 2f).coerceIn(0f, 1f) else 1f
+                                    val onPillColor = MaterialTheme.colorScheme.surface
+                                    val offPillColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
+                                    val syncedLabelColor = androidx.compose.ui.graphics.lerp(onPillColor, offPillColor, pillProgress)
+                                    val plainLabelColor = androidx.compose.ui.graphics.lerp(offPillColor, onPillColor, pillProgress)
+
                                     AnimatedVisibility(
                                         visible = showSyncedTab,
                                         enter = fadeIn(tween(220)) + expandHorizontally(tween(260), expandFrom = Alignment.Start),
@@ -400,8 +445,7 @@ internal fun LyricsScreen(
                                                 softWrap = false,
                                                 style = MaterialTheme.typography.labelLarge,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (syncedSelected) MaterialTheme.colorScheme.surface
-                                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                                color = syncedLabelColor
                                             )
                                         }
                                     }
@@ -420,8 +464,7 @@ internal fun LyricsScreen(
                                             softWrap = false,
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (!syncedSelected) MaterialTheme.colorScheme.surface
-                                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                                            color = plainLabelColor
                                         )
                                     }
                                 }
