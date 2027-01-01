@@ -217,6 +217,7 @@ internal fun ProfileScreen(
     restoreSystemCategory: Boolean = false,
     onSystemCategoryRestored: () -> Unit = {},
     onOpenSystemDocument: (com.lormusic.app.ui.components.SystemDocument) -> Unit,
+    onOpenStats: () -> Unit = {},
     onBackToLibrary: () -> Unit = {}
 ) {
     val strings = LocalStrings.current
@@ -2714,6 +2715,17 @@ internal fun ProfileScreen(
                                         SettingsDivider()
                                         ListItem(
                                             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                            headlineContent = { Text(beta190Text("Replay • Статистика", "Replay • Stats", "Replay • Статистика", "Replay • Statistik", "Replay • Statystyki"), fontWeight = FontWeight.Medium) },
+                                            supportingContent = { Text(beta190Text("Топ треков, артистов, серия дней и график", "Top tracks, artists, streak and activity", "Топ треків, артистів, серія днів і графік", "Top-Titel, Künstler, Serie und Verlauf", "Top utworów, wykonawców, seria i wykres"), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) },
+                                            leadingContent = {
+                                                CategoryIconBadge(Icons.Filled.BarChart, Color(0xFFBF5AF2), Color(0xFF5E5CE6))
+                                            },
+                                            trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .35f), modifier = Modifier.size(18.dp)) },
+                                            modifier = Modifier.clickable { onOpenStats() }
+                                        )
+                                        SettingsDivider()
+                                        ListItem(
+                                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                                             headlineContent = { Text(beta190Text("Достижения", "Achievements", "Досягнення", "Erfolge", "Osiągnięcia"), fontWeight = FontWeight.Medium) },
                                             supportingContent = { Text(beta190Text("Награды и статистика прослушивания", "Awards and listening statistics", "Нагороди й статистика прослуховування", "Erfolge und Hörstatistik", "Nagrody i statystyki słuchania"), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) },
                                             leadingContent = {
@@ -3116,7 +3128,7 @@ internal fun ProfileScreen(
     }
     if (showSleepDialog) {
         com.lormusic.app.ui.components.SleepTimerAutoUpdaterDialog(
-            currentRemainingSec = null,
+            currentRemainingSec = sleepTimerRemainingSec,
             enableBlur = enableBlur,
             onSelectMinutes = onSetSleepTimer,
             onDismiss = { showSleepDialog = false }

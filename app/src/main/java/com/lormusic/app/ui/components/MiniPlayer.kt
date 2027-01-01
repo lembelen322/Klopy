@@ -1,6 +1,7 @@
 package com.lormusic.app.ui.components
 
 import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.ui.ios.iosPressScale
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
@@ -57,7 +58,7 @@ fun MiniPlayer(
     val view = LocalView.current
     val strings = com.lormusic.app.model.LocalStrings.current
     val isLegacy = LocalLegacyDesign.current
-    val shape = if (isLegacy) RoundedCornerShape(26.dp) else CircleShape
+    val shape = if (isLegacy) RoundedCornerShape(26.dp) else RoundedCornerShape(16.dp)
     val baseSurface = MaterialTheme.colorScheme.surface
 
     var rawDragX by remember { mutableFloatStateOf(0f) }
@@ -90,11 +91,11 @@ fun MiniPlayer(
         Modifier.liquidGlass(shape, hazeState = hazeState, enableBlur = enableBlur)
     } else {
         blurModifier.border(
-            width = 1.dp,
+            width = 0.5.dp,
             brush = Brush.verticalGradient(
                 listOf(
-                    Color.White.copy(alpha = 0.20f),
-                    Color.White.copy(alpha = 0.04f)
+                    Color.White.copy(alpha = 0.24f),
+                    Color.White.copy(alpha = 0.06f)
                 )
             ),
             shape = shape
@@ -104,8 +105,9 @@ fun MiniPlayer(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = if (isLegacy) 4.dp else 6.dp)
-            .height(if (isLegacy) 64.dp else 54.dp)
+            .padding(start = 14.dp, end = 14.dp, top = 0.dp, bottom = if (isLegacy) 4.dp else 6.dp)
+            .height(if (isLegacy) 64.dp else 56.dp)
+            .iosPressScale(0.975f)
             .miniPlayerBar()
             .graphicsLayer {
                 translationX = (animatedDragX * 0.35f).coerceIn(-48f, 48f)
@@ -168,10 +170,13 @@ fun MiniPlayer(
                 seed = song.coverColorSeed,
                 albumArtUri = song.albumArtUri,
                 songUri = song.uri,
-                cornerRadius = if (isLegacy) 14.dp else 11.dp,
+                cornerRadius = if (isLegacy) 14.dp else 8.dp,
                 showEqualizerOverlay = true,
                 isPlaying = isPlaying,
-                modifier = Modifier.size(if (isLegacy) 44.dp else 38.dp).miniPlayerCover()
+                modifier = Modifier
+                    .size(if (isLegacy) 44.dp else 40.dp)
+                    .border(0.5.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(if (isLegacy) 14.dp else 8.dp))
+                    .miniPlayerCover()
             )
             Spacer(Modifier.width(10.dp))
             Crossfade(
@@ -249,25 +254,23 @@ fun MiniPlayer(
                 )
             }
         }
-        if (isLegacy) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (isLegacy) 14.dp else 10.dp)
+                .height(if (isLegacy) 2.5.dp else 2.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp)
-                    .height(2.5.dp)
+                    .fillMaxWidth(fraction = progress.coerceIn(0f, 1f))
+                    .fillMaxHeight()
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction = progress.coerceIn(0f, 1f))
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary)
-                )
-            }
-            Spacer(Modifier.height(2.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+            )
         }
+        if (isLegacy) Spacer(Modifier.height(2.dp))
         }
     }
 }

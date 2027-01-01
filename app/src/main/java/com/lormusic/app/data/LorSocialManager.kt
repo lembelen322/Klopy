@@ -9,9 +9,15 @@ import android.os.Build
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.NotificationCompat
+import com.lormusic.app.BuildConfig
 import com.lormusic.app.MainActivity
 import com.lormusic.app.R
 import com.lormusic.app.model.Song
+import com.lormusic.app.ui.components.LorServers
+import com.lormusic.llib.LlibClient
+import com.lormusic.llib.LlibDirectMessage
+import com.lormusic.llib.LlibFriendUser
+import com.lormusic.llib.LlibNotification
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -188,16 +194,88 @@ object LorSocialManager {
         )
     }
 
+    private val useLlibSocial: Boolean
+        get() = LorServers.configured && BuildConfig.LORRAINE_ENDPOINT.isBlank()
+
+    private fun fromLlibFriend(f: LlibFriendUser) = LorFriendUser(
+        id = f.id,
+        publicId = f.publicId,
+        nickname = f.nickname.ifBlank { f.username.ifBlank { "LorMusic" } },
+        username = f.username,
+        avatarUrl = f.avatarUrl,
+        identiconId = f.identiconId.coerceIn(1, 6),
+        badges = f.badges,
+        nickColorStart = f.nickColorStart,
+        nickColorMid = f.nickColorMid,
+        nickColorEnd = f.nickColorEnd,
+        unreadCount = f.unreadCount,
+        lastMessage = f.lastMessage,
+        lastMessageAt = f.lastMessageAt
+    )
+
+    private fun fromLlibMessage(m: LlibDirectMessage) = LorDirectMessage(
+        id = m.id,
+        senderId = m.senderId,
+        receiverId = m.receiverId,
+        text = m.text,
+        payloadType = m.payloadType,
+        payloadJson = m.payloadJson,
+        createdAt = m.createdAt,
+        replyToId = m.replyToId,
+        replyToAuthor = m.replyToAuthor,
+        replyToText = m.replyToText,
+        imageUrl = m.imageUrl,
+        voiceUrl = m.voiceUrl,
+        voiceDurationMs = m.voiceDurationMs,
+        voiceWaveform = m.voiceWaveform,
+        fileUrl = m.fileUrl,
+        fileName = m.fileName,
+        fileSize = m.fileSize,
+        isRead = m.isRead,
+        readAt = m.readAt,
+        editedAt = m.editedAt
+    )
+
+    private fun fromLlibNotification(n: LlibNotification) = LorNotification(
+        id = n.id,
+        kind = n.kind,
+        fromUserId = n.fromUserId,
+        fromNickname = n.fromNickname.ifBlank { n.fromUsername.ifBlank { "LorMusic" } },
+        fromUsername = n.fromUsername,
+        fromAvatarUrl = n.fromAvatarUrl,
+        postId = n.postId,
+        commentId = n.commentId,
+        text = n.text,
+        createdAt = n.createdAt,
+        isRead = n.isRead
+    )
+
+    private fun syncLlibSession() {
+        LorServers.init()
+        val tok = LorAccountManager.token
+        if (!tok.isNullOrBlank()) LlibClient.setSessionToken(tok)
+    }
+
     suspend fun fetchFriends(): LorFriendsBundle {
-        val res = getJson("/friends").getOrNull() ?: return LorFriendsBundle()
-        val fArr = res.optJSONArray("friends") ?: JSONArray()
-        val iArr = res.optJSONArray("incoming") ?: JSONArray()
-        val oArr = res.optJSONArray("outgoing") ?: JSONArray()
-        val bundle = LorFriendsBundle(
-            friends = List(fArr.length()) { parseFriend(fArr.getJSONObject(it)) },
-            incoming = List(iArr.length()) { parseFriend(iArr.getJSONObject(it)) },
-            outgoing = List(oArr.length()) { parseFriend(oArr.getJSONObject(it)) }
-        )
+        val bundle = if (useLlibSocial) {
+            syncLlibSession()
+            val b = LlibClient.social.getFriends().getOrNull() ?: return LorFriendsBundle()
+            LorFriendsBundle(
+                friends = b.friends.map(::fromLlibFriend),
+                incoming = b.incoming.map(::fromLlibFriend),
+                outgoing = b.outgoing.map(::fromLlibFriend)
+            )
+        } else {
+            val res = getJson("/friends").getOrNull() ?: return LorFriendsBundle()
+            val fArr = res.optJSONArray("friends") ?: JSONArray()
+            val iArr = res.optJSONArray("incoming") ?: JSONArray()
+            val oArr = res.optJSONArray("outgoing") ?: JSONArray()
+            LorFriendsBundle(
+                friends = List(fArr.length()) { parseFriend(fArr.getJSONObject(it)) },
+                incoming = List(iArr.length()) { parseFriend(iArr.getJSONObject(it)) },
+                outgoing = List(oArr.length()) { parseFriend(oArr.getJSONObject(it)) }
+            )
+        }
         withContext(Dispatchers.Main) {
             cachedFriends.value = bundle.friends
             pendingRequestsCount.intValue = bundle.incoming.size
@@ -207,20 +285,43 @@ object LorSocialManager {
     }
 
     suspend fun getFriendStatus(userId: String): String {
+        if (useLlibSocial) {
+            syncLlibSession()
+            return LlibClient.social.getFriendStatus(userId).getOrDefault("none")
+        }
         val enc = URLEncoder.encode(userId, "UTF-8")
         return getJson("/friends/status?user_id=$enc").getOrNull()?.optString("status", "none") ?: "none"
     }
 
-    suspend fun sendFriendRequest(userId: String): Result<String> =
-        postJson("/friends/request", JSONObject().put("user_id", userId)).map { it.optString("status", "pending_out") }
+    suspend fun sendFriendRequest(userId: String): Result<String> {
+        if (useLlibSocial) {
+            syncLlibSession()
+            return LlibClient.social.sendFriendRequest(userId)
+        }
+        return postJson("/friends/request", JSONObject().put("user_id", userId)).map { it.optString("status", "pending_out") }
+    }
 
-    suspend fun respondFriendRequest(userId: String, accept: Boolean): Result<String> =
-        postJson("/friends/respond", JSONObject().put("user_id", userId).put("accept", accept)).map { it.optString("status", "none") }
+    suspend fun respondFriendRequest(userId: String, accept: Boolean): Result<String> {
+        if (useLlibSocial) {
+            syncLlibSession()
+            return LlibClient.social.respondFriendRequest(userId, accept)
+        }
+        return postJson("/friends/respond", JSONObject().put("user_id", userId).put("accept", accept)).map { it.optString("status", "none") }
+    }
 
-    suspend fun removeFriend(userId: String): Result<String> =
-        postJson("/friends/remove", JSONObject().put("user_id", userId)).map { it.optString("status", "none") }
+    suspend fun removeFriend(userId: String): Result<String> {
+        if (useLlibSocial) {
+            syncLlibSession()
+            return LlibClient.social.removeFriend(userId)
+        }
+        return postJson("/friends/remove", JSONObject().put("user_id", userId)).map { it.optString("status", "none") }
+    }
 
     suspend fun fetchDmMessages(peerId: String): Result<List<LorDirectMessage>> {
+        if (useLlibSocial) {
+            syncLlibSession()
+            return LlibClient.social.getDirectMessages(peerId).map { list -> list.map(::fromLlibMessage) }
+        }
         val enc = URLEncoder.encode(peerId, "UTF-8")
         return getJson("/dm/messages?peer_id=$enc").map { res ->
             val arr = res.optJSONArray("messages") ?: JSONArray()
@@ -228,9 +329,15 @@ object LorSocialManager {
         }
     }
 
-    suspend fun sendDmText(peerId: String, text: String): Result<LorDirectMessage> =
-        postJson("/dm/send", JSONObject().put("peer_id", peerId).put("text", text.trim()).put("payload_type", "text"))
+    suspend fun sendDmText(peerId: String, text: String): Result<LorDirectMessage> {
+        if (useLlibSocial) {
+            syncLlibSession()
+            return LlibClient.social.sendDirectMessage(peerId = peerId, text = text.trim(), payloadType = "text")
+                .map(::fromLlibMessage)
+        }
+        return postJson("/dm/send", JSONObject().put("peer_id", peerId).put("text", text.trim()).put("payload_type", "text"))
             .map { parseMessage(it.getJSONObject("message")) }
+    }
 
     suspend fun sendDmRich(
         peerId: String,
@@ -247,6 +354,24 @@ object LorSocialManager {
         fileName: String? = null,
         fileMime: String? = null
     ): Result<LorDirectMessage> {
+        if (useLlibSocial && fileMime == null) {
+            syncLlibSession()
+            return LlibClient.social.sendDirectMessage(
+                peerId = peerId,
+                text = text.trim(),
+                payloadType = "text",
+                replyToId = replyToId,
+                replyToAuthor = replyToAuthor,
+                replyToText = replyToText,
+                imageBase64 = imageBase64,
+                imageMime = imageMime,
+                voiceBase64 = voiceBase64,
+                voiceDurationMs = voiceDurationMs,
+                voiceWaveform = voiceWaveform,
+                fileBase64 = fileBase64,
+                fileName = fileName
+            ).map(::fromLlibMessage)
+        }
         val body = JSONObject()
             .put("peer_id", peerId)
             .put("text", text.trim())
@@ -274,12 +399,22 @@ object LorSocialManager {
         return postJson("/dm/send", body).map { parseMessage(it.getJSONObject("message")) }
     }
 
-    suspend fun editDmMessage(messageId: String, text: String): Result<LorDirectMessage> =
-        postJson("/dm/edit", JSONObject().put("id", messageId).put("text", text.trim()))
+    suspend fun editDmMessage(messageId: String, text: String): Result<LorDirectMessage> {
+        if (useLlibSocial) {
+            syncLlibSession()
+            return LlibClient.social.editDirectMessage(messageId, text.trim()).map(::fromLlibMessage)
+        }
+        return postJson("/dm/edit", JSONObject().put("id", messageId).put("text", text.trim()))
             .map { parseMessage(it.getJSONObject("message")) }
+    }
 
-    suspend fun deleteDmMessage(messageId: String): Result<Unit> =
-        postJson("/dm/delete", JSONObject().put("id", messageId)).map { Unit }
+    suspend fun deleteDmMessage(messageId: String): Result<Unit> {
+        if (useLlibSocial) {
+            syncLlibSession()
+            return LlibClient.social.deleteDirectMessage(messageId)
+        }
+        return postJson("/dm/delete", JSONObject().put("id", messageId)).map { }
+    }
 
     suspend fun sendDmTrack(peerId: String, song: Song, note: String = ""): Result<LorDirectMessage> {
         val payload = JSONObject()
@@ -292,6 +427,15 @@ object LorSocialManager {
             .put("albumArtUri", song.albumArtUri ?: "")
             .put("isRemoteYt", song.isRemoteYt || song.id.startsWith("yt_"))
             .put("isRemoteSc", song.isRemoteSc || song.id.startsWith("sc_"))
+        if (useLlibSocial) {
+            syncLlibSession()
+            return LlibClient.social.sendDirectMessage(
+                peerId = peerId,
+                text = note.trim(),
+                payloadType = "track",
+                payloadJson = payload.toString()
+            ).map(::fromLlibMessage)
+        }
         return postJson(
             "/dm/send",
             JSONObject()
@@ -306,6 +450,15 @@ object LorSocialManager {
         val payload = JSONObject()
             .put("name", artistName.trim())
             .put("avatarUrl", avatarUrl ?: "")
+        if (useLlibSocial) {
+            syncLlibSession()
+            return LlibClient.social.sendDirectMessage(
+                peerId = peerId,
+                text = note.trim(),
+                payloadType = "artist",
+                payloadJson = payload.toString()
+            ).map(::fromLlibMessage)
+        }
         return postJson(
             "/dm/send",
             JSONObject()
@@ -344,6 +497,12 @@ object LorSocialManager {
     }.getOrNull()
 
     suspend fun fetchNotifications(unreadOnly: Boolean = true): List<LorNotification> {
+        if (useLlibSocial) {
+            syncLlibSession()
+            return LlibClient.social.getNotifications(unreadOnly)
+                .getOrDefault(emptyList())
+                .map(::fromLlibNotification)
+        }
         val suffix = if (unreadOnly) "" else "?all=1"
         val res = getJson("/notifications$suffix").getOrNull() ?: return emptyList()
         val arr = res.optJSONArray("notifications") ?: JSONArray()
@@ -366,6 +525,11 @@ object LorSocialManager {
     }
 
     suspend fun markNotificationsRead(ids: List<String>? = null) {
+        if (useLlibSocial) {
+            syncLlibSession()
+            LlibClient.social.markNotificationsRead(ids)
+            return
+        }
         val body = JSONObject()
         if (ids != null) {
             val arr = JSONArray()

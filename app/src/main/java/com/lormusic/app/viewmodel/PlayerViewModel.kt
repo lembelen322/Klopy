@@ -104,6 +104,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var lyricsJob: Job? = null
 
     val sleepTimerRemainingSec = mutableStateOf<Int?>(null)
+    val sleepAfterTrack = mutableStateOf(false)
     private var sleepTimerJob: Job? = null
 
     val themeMode = mutableStateOf(prefs.getThemeMode())
@@ -258,11 +259,31 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         override fun onIsPlayingChanged(playing: Boolean) {
             if (com.lormusic.app.service.ExternalPlaybackSession.active) return
             isPlaying.value = playing
-            if (playing) creditPlayback()
+            if (playing) {
+                creditPlayback()
+            } else {
+                com.lormusic.app.data.KlopyStats.onStopped()
+            }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (com.lormusic.app.service.ExternalPlaybackSession.active) return
+            if (sleepAfterTrack.value && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                sleepAfterTrack.value = false
+                sleepTimerRemainingSec.value = null
+                exoPlayer.pause()
+                exoPlayer.volume = 1f
+                isPlaying.value = false
+                com.lormusic.app.data.KlopyStats.onStopped()
+                statusMessage.value = when (effectiveAppLanguage) {
+                    AppLanguage.EN -> "Playback stopped after track"
+                    AppLanguage.UK -> "Відтворення зупинено після треку"
+                    AppLanguage.DE -> "Wiedergabe nach dem Titel angehalten"
+                    AppLanguage.PL -> "Odtwarzanie zatrzymane po utworze"
+                    else -> "Воспроизведение остановлено в конце трека"
+                }
+                return
+            }
             val mediaId = mediaItem?.mediaId ?: return
             val found = queue.value.find { it.id == mediaId }
                 ?: allSongs.value.find { it.id == mediaId }
@@ -400,19 +421,27 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         viewModelScope.launch {
-            var counter = 0
+            var lastTickElapsed = android.os.SystemClock.elapsedRealtime()
+            var accumulatedMs = 0L
             while (true) {
-                delay(100)
+                delay(150)
+                val nowElapsed = android.os.SystemClock.elapsedRealtime()
+                val delta = (nowElapsed - lastTickElapsed).coerceIn(0L, 1500L)
+                lastTickElapsed = nowElapsed
                 if (exoPlayer.isPlaying && !com.lormusic.app.service.ExternalPlaybackSession.active) {
                     positionMs.value = exoPlayer.currentPosition.coerceAtLeast(0L)
                     val realDur = exoPlayer.duration
                     if (realDur > 0 && realDur != durationMs.value) {
                         durationMs.value = realDur
                     }
-                    counter++
-                    if (counter >= 10) {
-                        counter = 0
-                        prefs.addListeningTimeMs(1000L)
+                    currentSong.value?.let { activeSong ->
+                        com.lormusic.app.data.KlopyStats.onSample(activeSong, realDur.takeIf { it > 0L } ?: activeSong.durationMs)
+                    }
+                    accumulatedMs += delta
+                    if (accumulatedMs >= 1000L) {
+                        val step = accumulatedMs
+                        accumulatedMs = 0L
+                        prefs.addListeningTimeMs(step)
                         totalListeningTimeMs.value = prefs.getTotalListeningTimeMs()
                     }
                 }
@@ -1943,6 +1972,20 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setSleepTimer(minutes: Int?) {
         sleepTimerJob?.cancel()
+        sleepAfterTrack.value = false
+        exoPlayer.volume = 1f
+        if (minutes == -1) {
+            sleepTimerRemainingSec.value = null
+            sleepAfterTrack.value = true
+            statusMessage.value = when (effectiveAppLanguage) {
+                AppLanguage.EN -> "Sleep timer: stop after current track"
+                AppLanguage.UK -> "Таймер сну: зупинити після треку"
+                AppLanguage.DE -> "Sleep-Timer: Nach aktuellem Titel stoppen"
+                AppLanguage.PL -> "Wyłącznik czasowy: stop po utworze"
+                else -> "Таймер сна: пауза в конце трека"
+            }
+            return
+        }
         if (minutes == null || minutes <= 0) {
             sleepTimerRemainingSec.value = null
             statusMessage.value = when (effectiveAppLanguage) {
@@ -1954,8 +1997,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
             return
         }
-        val totalSeconds = minutes * 60
-        sleepTimerRemainingSec.value = totalSeconds
+        val durationMsTotal = minutes * 60_000L
+        val deadlineElapsed = android.os.SystemClock.elapsedRealtime() + durationMsTotal
+        sleepTimerRemainingSec.value = minutes * 60
         statusMessage.value = when (effectiveAppLanguage) {
             AppLanguage.EN -> "Sleep timer set for $minutes min."
             AppLanguage.UK -> "Таймер сну встановлено на $minutes хв."
@@ -1963,18 +2007,25 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             AppLanguage.PL -> "Wyłącznik czasowy ustawiony na $minutes min."
             else -> "Таймер сна установлен на $minutes мин."
         }
+        val fadeWindowMs = 30_000L
         sleepTimerJob = viewModelScope.launch {
-            var rem = totalSeconds
-            while (rem > 0) {
-                delay(1000)
-                rem--
-                sleepTimerRemainingSec.value = rem
+            while (true) {
+                val remMs = deadlineElapsed - android.os.SystemClock.elapsedRealtime()
+                if (remMs <= 0L) break
+                sleepTimerRemainingSec.value = ((remMs + 999L) / 1000L).toInt()
+                // Smooth 30-second fade-out inspired by BitChord SleepTimer
+                if (remMs < fadeWindowMs && exoPlayer.isPlaying) {
+                    exoPlayer.volume = (remMs.toFloat() / fadeWindowMs.toFloat()).coerceIn(0f, 1f)
+                }
+                delay(if (remMs < fadeWindowMs) 250L else 500L)
             }
             sleepTimerRemainingSec.value = null
             if (exoPlayer.isPlaying && !com.lormusic.app.service.ExternalPlaybackSession.active) {
                 exoPlayer.pause()
                 isPlaying.value = false
+                com.lormusic.app.data.KlopyStats.onStopped()
             }
+            exoPlayer.volume = 1f
             statusMessage.value = when (effectiveAppLanguage) {
                 AppLanguage.EN -> "Playback stopped by sleep timer"
                 AppLanguage.UK -> "Відтворення зупинено за таймером сну"

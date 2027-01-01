@@ -1,6 +1,7 @@
 package com.lormusic.app.ui.screens
 
 import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.ui.ios.iosPressScale
 import com.lormusic.app.ui.components.BlurredAlertDialog as AlertDialog
 import com.lormusic.app.ui.components.LocalDialogBottomInset
 import com.lormusic.app.ui.components.LocalDialogTopInset
@@ -528,7 +529,8 @@ private fun PlaylistCard(
     var coverBounds by remember { mutableStateOf<Rect?>(null) }
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(24.dp))
+            .iosPressScale(0.96f)
+            .clip(RoundedCornerShape(16.dp))
             .clickable { onClick(coverBounds) }
             .padding(bottom = 4.dp)
     ) {
@@ -542,8 +544,10 @@ private fun PlaylistCard(
                 seed = playlist.coverColorSeed,
                 albumArtUri = firstSong?.albumArtUri,
                 songUri = firstSong?.uri,
-                cornerRadius = 24.dp,
-                modifier = Modifier.fillMaxSize()
+                cornerRadius = 16.dp,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .border(0.5.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
             )
             if (playlist.isSystem) {
                 Box(

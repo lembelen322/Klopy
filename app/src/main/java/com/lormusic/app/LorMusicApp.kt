@@ -13,6 +13,8 @@ class LorMusicApp : Application() {
         super.onCreate()
         com.lormusic.app.ui.theme.EmojiFont.load(this)
         com.lormusic.app.ui.components.LorServers.init()
+        com.lormusic.app.data.KlopyStats.init(this)
+        com.lormusic.app.data.KlopySearchHistory.init(this)
 
         val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->

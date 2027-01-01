@@ -1074,10 +1074,11 @@ private fun AuthCreateProfileView(
                 contentAlignment = Alignment.Center
             ) {
                 val bBmp = remember(bannerBytes) { bannerBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } }
+                val existingBannerUrl = initialUser?.bannerUrl?.takeIf { it.isNotBlank() }
                 if (bBmp != null) {
                     Image(bBmp.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                } else if (!initialUser?.bannerUrl.isNullOrBlank()) {
-                    RemoteUrlImage(initialUser!!.bannerUrl, null, Modifier.fillMaxSize(), ContentScale.Crop)
+                } else if (existingBannerUrl != null) {
+                    RemoteUrlImage(existingBannerUrl, null, Modifier.fillMaxSize(), ContentScale.Crop)
                 } else {
                     Canvas(Modifier.fillMaxSize().padding(8.dp)) {
                         drawRoundRect(
@@ -1102,6 +1103,7 @@ private fun AuthCreateProfileView(
                     .clickable { avatarPicker.launch("image/*") }
             ) {
                 val aBmp = remember(avatarBytes) { avatarBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } }
+                val existingAvatarUrl = initialUser?.avatarUrl?.takeIf { it.isNotBlank() }
                 if (aBmp != null) {
                     Image(
                         aBmp.asImageBitmap(),
@@ -1109,9 +1111,9 @@ private fun AuthCreateProfileView(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().clip(CircleShape).border(3.dp, Color(0xFF0E0F12), CircleShape)
                     )
-                } else if (!initialUser?.avatarUrl.isNullOrBlank()) {
+                } else if (existingAvatarUrl != null) {
                     RemoteUrlImage(
-                        initialUser!!.avatarUrl,
+                        existingAvatarUrl,
                         null,
                         Modifier.fillMaxSize().clip(CircleShape).border(3.dp, Color(0xFF0E0F12), CircleShape),
                         ContentScale.Crop

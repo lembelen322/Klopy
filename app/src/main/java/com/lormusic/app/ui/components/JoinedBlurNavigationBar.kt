@@ -1,6 +1,7 @@
 package com.lormusic.app.ui.components
 
 import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.ui.ios.iosPressScale
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -96,7 +97,7 @@ fun <T> JoinedBlurNavigationBar(
                 .dockSharedElement("tabGroup", zIndexInOverlay = 1f)
                 .clip(CircleShape)
                 .then(surface)
-                .border(1.dp, colors.outlineVariant.copy(alpha = .4f), CircleShape)
+                .border(0.5.dp, colors.outlineVariant.copy(alpha = .35f), CircleShape)
                 .padding(4.dp)
         ) {
             Box(
@@ -144,7 +145,7 @@ fun <T> JoinedBlurNavigationBar(
                                     .coerceIn(0, count - 1) == i
                             else index == i
                         Column(
-                            Modifier.weight(1f).dockSkipLookahead().fillMaxHeight().clip(CircleShape).clickable {
+                            Modifier.weight(1f).dockSkipLookahead().fillMaxHeight().iosPressScale(0.92f).clip(CircleShape).clickable {
                                 select(i)
                             },
                             verticalArrangement = Arrangement.Center,

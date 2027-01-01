@@ -58,7 +58,7 @@ fun LorServersDialog(onDismiss: () -> Unit) {
                     )
                     loading -> CircularProgressIndicator()
                     error != null -> Text(error.orEmpty())
-                    news.isEmpty() -> Text("Подключено через LLIB 1.10.2 (аккаунты, профили, плейлисты и новости активны).")
+                    news.isEmpty() -> Text("Подключено через LLIB 1.10.3.1 (аккаунты, профили, друзья, плейлисты и новости активны).")
                     else -> news.take(10).forEach { (title, body) ->
                         Text(title, fontWeight = FontWeight.SemiBold)
                         Text(body.take(400), style = MaterialTheme.typography.bodySmall)

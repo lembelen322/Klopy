@@ -764,6 +764,21 @@ fun SongActionsBottomSheet(
                                     onDismiss()
                                 }
                             }
+                            val copiedToast = com.lormusic.app.model.betaText("Скопировано", "Copied", "Скопійовано", "Kopiert", "Skopiowano")
+                            PopupMenuRow(
+                                Icons.Outlined.ContentCopy,
+                                com.lormusic.app.model.betaText("Скопировать название", "Copy title", "Скопіювати назву", "Titel kopieren", "Kopiuj tytuł")
+                            ) {
+                                val text = "${song.artist} — ${song.title}"
+                                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                cm?.setPrimaryClip(android.content.ClipData.newPlainText("Track", text))
+                                android.widget.Toast.makeText(
+                                    context,
+                                    copiedToast,
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                                onDismiss()
+                            }
                             if (onOpenTagEditor != null) {
                                 PopupMenuRow(Icons.Outlined.Edit, strings.editTagsAndCover) {
                                     onDismiss()

@@ -118,8 +118,12 @@ class MainActivity : ComponentActivity() {
                 dynamicColor = useDynamicColor,
                 accentColor = accentColor
             ) {
-                com.lormusic.app.ui.components.ParallaxHost {
-                    LorMusicMainContent(playerViewModel)
+                CompositionLocalProvider(
+                    androidx.compose.foundation.LocalOverscrollFactory provides com.lormusic.app.ui.ios.rememberIosOverscrollFactory()
+                ) {
+                    com.lormusic.app.ui.components.ParallaxHost {
+                        LorMusicMainContent(playerViewModel)
+                    }
                 }
             }
         }
@@ -207,6 +211,7 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
     var showProfileEditor by remember { mutableStateOf(false) }
     var showDevicesScreen by remember { mutableStateOf(false) }
     var showFriendsScreen by remember { mutableStateOf(false) }
+    var showStatsScreen by remember { mutableStateOf(false) }
     LaunchedEffect(com.lormusic.app.data.LorAccountManager.isLoggedIn) {
         if (!com.lormusic.app.data.LorAccountManager.isLoggedIn) return@LaunchedEffect
         while (true) {
@@ -892,6 +897,7 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                                                     }
                                                 },
                                                 onOpenTagFix = { showTagFixSheet = true },
+                                                onOpenStats = { showStatsScreen = true },
                                                 onExportBackup = playerViewModel::exportBackup,
                                                 onImportBackup = playerViewModel::importBackup,
                                                 onCheckForUpdates = { playerViewModel.checkForUpdates(silent = false) },
@@ -969,6 +975,11 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                         .fillMaxWidth()
                         .clipToBounds()
                 ) {
+                    com.lormusic.app.ui.components.BottomFadeScrim(
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        withMiniPlayer = currentSong != null,
+                        pageColor = MaterialTheme.colorScheme.background
+                    )
                     if (effectiveEnableBlur) {
                         val background = MaterialTheme.colorScheme.background
                         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -1878,6 +1889,7 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                             else permissionLauncher.launch(requiredPermission)
                         },
                         onOpenTagFix = { showTagFixSheet = true },
+                        onOpenStats = { showStatsScreen = true },
                         onExportBackup = playerViewModel::exportBackup,
                         onImportBackup = playerViewModel::importBackup,
                         onCheckForUpdates = { playerViewModel.checkForUpdates(silent = false) },
@@ -1928,7 +1940,25 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                     androidx.compose.ui.geometry.Rect(w - 62.dp.toPx(), 42.dp.toPx(), w - 16.dp.toPx(), 88.dp.toPx())
                 }
             }
-            com.lormusic.app.ui.components.LiquidWindow(
+            AnimatedVisibility(
+            visible = showStatsScreen,
+            enter = slideInHorizontally(initialOffsetX = { it / 3 }) + fadeIn(),
+            exit = slideOutHorizontally(targetOffsetX = { it / 3 }) + fadeOut()
+        ) {
+            androidx.activity.compose.BackHandler(enabled = showStatsScreen) { showStatsScreen = false }
+            com.lormusic.app.ui.screens.StatsScreen(
+                onPlaySongs = { list, idx ->
+                    if (list.isNotEmpty()) {
+                        playerViewModel.setQueueAndPlay(list, idx)
+                        showStatsScreen = false
+                        showNowPlaying = true
+                    }
+                },
+                onClose = { showStatsScreen = false }
+            )
+        }
+
+        com.lormusic.app.ui.components.LiquidWindow(
                 state = profileEditorWindow,
                 open = showProfileEditor,
                 origin = topRightOrigin,
@@ -1955,9 +1985,13 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
             }
         }
 
-        if (showFriendsScreen) {
+        AnimatedVisibility(
+            visible = showFriendsScreen,
+            enter = slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 3 } + fadeIn(tween(220)),
+            exit = slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { it / 3 } + fadeOut(tween(170))
+        ) {
             var friendsBackProgress by remember { mutableFloatStateOf(0f) }
-            BackHandler(previewOverride = { friendsBackProgress = it }, enabled = true) { showFriendsScreen = false }
+            BackHandler(previewOverride = { friendsBackProgress = it }, enabled = showFriendsScreen) { showFriendsScreen = false }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1966,6 +2000,11 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                 com.lormusic.app.ui.screens.FriendsScreen(
                     enableBlur = effectiveEnableBlur,
                     useLiquidGlass = effectiveUseLiquidGlass,
+                    currentSong = currentSong,
+                    isPlaying = isPlaying,
+                    onTogglePlay = playerViewModel::togglePlayPause,
+                    onNext = playerViewModel::skipNext,
+                    onOpenPlayer = { showNowPlaying = true },
                     onOpenUserProfile = { uid ->
                         showFriendsScreen = false
                         publicProfileUserId = uid
@@ -2019,6 +2058,24 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
                     onBack = { publicProfileUserId = null }
                 )
             }
+        }
+
+        AnimatedVisibility(
+            visible = showStatsScreen,
+            enter = slideInHorizontally(initialOffsetX = { it / 3 }) + fadeIn(),
+            exit = slideOutHorizontally(targetOffsetX = { it / 3 }) + fadeOut()
+        ) {
+            androidx.activity.compose.BackHandler(enabled = showStatsScreen) { showStatsScreen = false }
+            com.lormusic.app.ui.screens.StatsScreen(
+                onPlaySongs = { list, idx ->
+                    if (list.isNotEmpty()) {
+                        playerViewModel.setQueueAndPlay(list, idx)
+                        showStatsScreen = false
+                        showNowPlaying = true
+                    }
+                },
+                onClose = { showStatsScreen = false }
+            )
         }
 
         com.lormusic.app.ui.components.LiquidWindow(

@@ -1,5 +1,27 @@
 # Klopy changelog
 
+## 1.4.0
+- Base: LorMusic 1.10.3.1 (clean 3-way merge of `Lorraine.kt`, `MainActivity.kt`, `LorShareSheet.kt`, `LyricLines.kt`, `FriendsAndChatScreen.kt`, `LyricsScreen.kt`, `NewsCommentsScreen.kt`, `NowPlayingScreen.kt`) + upgraded to `llib-1.10.3.1.aar`.
+- Fixed LorMusic/Klopy bugs:
+  - Routed all `LorSocialManager` methods (friends, requests, DMs, rich messages, notifications) through `LlibClient.social` when `LLIB_FORK_KEY` is configured.
+  - Fixed `ProfileScreen` sleep timer dialog always passing `currentRemainingSec = null` (hiding active countdown & reset button).
+  - Routed `NewsUpdateNotifier` through `LlibClient.news.listNews()` when using LLIB.
+  - Replaced naive `delay(1000)` sleep timer and fixed `1000L` listening time tick with accurate `SystemClock.elapsedRealtime()` deltas.
+  - Fixed redundant null checks and unsafe `!!` calls in `SongArtwork.kt` and `LorAuthScreens.kt`, updated stale `LLIB 1.10.2` label in `LorServers.kt`.
+- Ported features & design patterns from BitChord 1.12:
+  - Global iOS rubber-band overscroll (`ui/ios/IosOverscroll.kt`, wired via `LocalOverscrollFactory` in `MainActivity.kt`).
+  - Smooth 16-stop cubic-eased `BottomFadeScrim` behind the floating tab bar and mini player.
+  - On-device persistent search history (`data/KlopySearchHistory.kt`) integrated into `SearchScreen` and `LocalSearchScreen`.
+  - On-device Listening Statistics & Apple Replay screen (`data/KlopyStats.kt`, `ui/screens/StatsScreen.kt`) with monthly JSON buckets, wall-clock sampling, period switcher (Month / Year / All Time), KPI card, active streak, peak hour, 7-day chart, Top Artists, Top Tracks, share/export summary, and reset.
+  - Smart Sleep Timer upgrade: `elapsedRealtime()` deadline, smooth 30-second audio fade-out, quick preset chips (15 / 30 / 45 / 60 min), and "End of current track" mode.
+- Deep iOS redesign & polish:
+  - Floating Apple Music pill `MiniPlayer` (16dp corners, 0.5dp hairline border, 8dp bordered artwork, `iosPressScale`, thin bottom progress bar).
+  - iOS-style search bars (12dp rounded fields) and hairline-divided rows in `SearchScreen` and `LocalSearchScreen`, plus total duration readout.
+  - `PlaylistsScreen` cards (`16dp` corners, `0.5dp` border, `iosPressScale`).
+  - `JoinedBlurNavigationBar` hairline polish & tab press feedback; `NowPlayingScreen` sleep button spring feedback.
+  - One-tap "Copy title" (`Artist — Title`) added to `SongActionsSheet`.
+- Version 1.4.0, versionCode 10.
+
 ## 1.3.0
 - Base: LorMusic 1.10.3 (Friends & Chat, `LorSocialManager`, `IosMediaViewer`, `LorShareSheet`, `LocalSearchScreen`, new snow simulation, `llib-1.10.3.aar`).
 - New iOS-style launcher icon (`iOS Glass` — coral-rose-violet liquid-glass gradient with white double note and cat ears, adaptive PNG layers + legacy mipmaps).

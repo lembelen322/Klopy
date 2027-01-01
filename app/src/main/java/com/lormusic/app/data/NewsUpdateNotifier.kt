@@ -16,14 +16,18 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.lormusic.app.BuildConfig
 import com.lormusic.app.MainActivity
 import com.lormusic.app.R
+import com.lormusic.app.ui.components.LorServers
+import com.lormusic.llib.LlibClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -70,7 +74,18 @@ object NewsUpdateNotifier {
     fun checkAndNotify(context: Context) {
         if (!isEnabled(context)) return
         val origin = LorAccountManager.serverOrigin().ifBlank { "https://lormusic.duckdns.org" }
-        val latest = runCatching {
+        val llibLatest = if (LorServers.configured && BuildConfig.LORRAINE_ENDPOINT.isBlank()) {
+            runCatching {
+                LorServers.init()
+                val item = runBlocking { LlibClient.news.listNews() }.getOrNull()?.firstOrNull() ?: return@runCatching null
+                if (item.id.isBlank()) null else Triple(
+                    item.id,
+                    item.title.ifBlank { com.lormusic.app.model.lText("Новая публикация LorMusic", "New LorMusic post", "Нова публікація LorMusic", "Neuer LorMusic-Beitrag", "Nowy post LorMusic") },
+                    item.body
+                )
+            }.getOrNull()
+        } else null
+        val latest = llibLatest ?: runCatching {
             val conn = (URL("$origin/news").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 8000

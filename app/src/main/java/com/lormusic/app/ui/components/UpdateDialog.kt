@@ -621,7 +621,63 @@ fun SleepTimerAutoUpdaterDialog(
                         }
                     }
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
+
+                    // Quick presets inspired by BitChord SleepTimer (15 / 30 / 45 / 60 min + End of Track)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(15, 30, 45, 60).forEach { preset ->
+                            Surface(
+                                onClick = {
+                                    onSelectMinutes(preset)
+                                    onDismiss()
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color.White.copy(alpha = 0.11f),
+                                modifier = Modifier.weight(1f).height(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "${preset}м",
+                                        color = Color.White,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Surface(
+                        onClick = {
+                            onSelectMinutes(-1)
+                            onDismiss()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White.copy(alpha = 0.11f),
+                        modifier = Modifier.fillMaxWidth().height(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = com.lormusic.app.model.betaText(
+                                    "В конце текущего трека",
+                                    "End of current track",
+                                    "В кінці поточного треку",
+                                    "Am Ende des Titels",
+                                    "Na końcu bieżącego utworu"
+                                ),
+                                color = Color.White.copy(alpha = 0.92f),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),

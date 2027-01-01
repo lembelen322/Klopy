@@ -3,6 +3,7 @@ package com.lormusic.app.ui.screens
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,23 +14,29 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import com.lormusic.app.data.KlopySearchHistory
 import com.lormusic.app.model.LocalStrings
 import com.lormusic.app.model.Song
 import com.lormusic.app.model.betaText
@@ -39,6 +46,8 @@ import com.lormusic.app.ui.components.SongArtwork
 import com.lormusic.app.ui.components.appBackdropSource
 import com.lormusic.app.ui.components.formatDurationShort
 import com.lormusic.app.ui.components.rememberSmoothFlingBehavior
+import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.ui.ios.iosPressScale
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlin.math.roundToInt
@@ -59,8 +68,11 @@ fun LocalSearchScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val strings = LocalStrings.current
+    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val view = LocalView.current
+    val recentQueries by KlopySearchHistory.localQueries.collectAsState()
+    LaunchedEffect(Unit) { KlopySearchHistory.init(context) }
     var query by remember { mutableStateOf("") }
 
     val filtered = remember(songs, query) {
@@ -96,50 +108,126 @@ fun LocalSearchScreen(
         )
         Spacer(Modifier.height(10.dp))
 
-        Surface(
-            shape = RoundedCornerShape(percent = 50),
-            color = colors.surfaceContainerHigh
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surfaceContainerHigh)
+                .border(0.5.dp, colors.outlineVariant.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Icon(
+                Icons.Filled.Search,
+                contentDescription = null,
+                tint = colors.onSurface.copy(alpha = 0.55f),
+                modifier = Modifier.size(19.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            BasicTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+                cursorBrush = SolidColor(colors.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    KlopySearchHistory.recordLocal(context, query)
+                    focusManager.clearFocus()
+                }),
+                modifier = Modifier.weight(1f),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = strings.ytSearchPlaceholder,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.onSurfaceVariant.copy(alpha = 0.65f)
+                            )
+                        }
+                        inner()
+                    }
+                }
+            )
+            if (query.isNotEmpty()) {
+                Icon(
+                    Icons.Filled.Clear,
+                    contentDescription = strings.clear,
+                    tint = colors.onSurface.copy(alpha = 0.55f),
+                    modifier = Modifier
+                        .size(20.dp)
+                        .iosPressScale(0.85f)
+                        .clickable { query = "" }
+                )
+            }
+        }
+
+        if (query.isBlank() && recentQueries.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Search, contentDescription = null, tint = colors.onSurface)
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = colors.onSurface,
-                        textAlign = TextAlign.Center
-                    ),
-                    cursorBrush = SolidColor(colors.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                    modifier = Modifier.weight(1f),
-                    decorationBox = { inner ->
-                        Box(contentAlignment = Alignment.Center) {
-                            if (query.isEmpty()) {
-                                Text(
-                                    text = strings.ytSearchPlaceholder,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.onSurfaceVariant
-                                )
-                            }
-                            inner()
-                        }
-                    }
+                Text(
+                    text = "НЕДАВНИЙ ПОИСК",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface.copy(alpha = 0.55f),
+                    modifier = Modifier.weight(1f)
                 )
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Filled.Clear, contentDescription = strings.clear)
-                        }
+                Text(
+                    text = "Очистить",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.primary,
+                    modifier = Modifier.iosPressScale(0.92f).clickable { KlopySearchHistory.clearLocal(context) }
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.surfaceContainerLow)
+                    .border(0.5.dp, colors.outlineVariant.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+            ) {
+                val visibleRecent = recentQueries.take(4)
+                visibleRecent.forEachIndexed { idx, recent ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .iosPressScale(0.985f)
+                            .clickable { query = recent }
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Filled.History, null, tint = colors.onSurface.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = recent,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = "Удалить",
+                            tint = colors.onSurface.copy(alpha = 0.4f),
+                            modifier = Modifier
+                                .size(18.dp)
+                                .iosPressScale(0.85f)
+                                .clickable { KlopySearchHistory.removeLocal(context, recent) }
+                        )
+                    }
+                    if (idx < visibleRecent.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 40.dp),
+                            thickness = 0.5.dp,
+                            color = colors.onSurface.copy(alpha = 0.1f)
+                        )
                     }
                 }
             }
@@ -175,41 +263,53 @@ fun LocalSearchScreen(
             } else {
                 itemsIndexed(filtered, key = { idx, s -> "loc_s_${s.id}_$idx" }) { idx, song ->
                     val isCurrent = currentSong?.id == song.id
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (isCurrent) {
-                            colors.primaryContainer.copy(alpha = 0.55f)
-                        } else {
-                            colors.surfaceVariant.copy(alpha = 0.35f)
-                        },
+                    val sepColor = colors.onSurface.copy(alpha = 0.12f)
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .iosPressScale(0.985f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isCurrent) colors.primary.copy(alpha = 0.11f) else Color.Transparent)
                             .clickable {
                                 view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                if (query.isNotBlank()) KlopySearchHistory.recordLocal(context, query)
                                 onPlaySong(filtered, idx)
+                            }
+                            .drawBehind {
+                                if (!isCurrent) {
+                                    val stroke = 0.5.dp.toPx()
+                                    drawLine(
+                                        color = sepColor,
+                                        start = androidx.compose.ui.geometry.Offset(72.dp.toPx(), size.height - stroke / 2f),
+                                        end = androidx.compose.ui.geometry.Offset(size.width - 12.dp.toPx(), size.height - stroke / 2f),
+                                        strokeWidth = stroke
+                                    )
+                                }
                             }
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             SongArtwork(
                                 seed = song.coverColorSeed,
                                 albumArtUri = song.albumArtUri,
                                 songUri = song.uri,
-                                cornerRadius = 14.dp,
+                                cornerRadius = 8.dp,
                                 showEqualizerOverlay = isCurrent,
                                 isPlaying = isCurrent && isPlaying,
-                                modifier = Modifier.size(52.dp)
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .border(0.5.dp, colors.onSurface.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
                             )
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = song.title,
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = if (isCurrent) colors.primary else colors.onSurface,
                                     maxLines = 1,
                                     modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
@@ -218,7 +318,7 @@ fun LocalSearchScreen(
                                 Text(
                                     text = "${song.artist} • ${formatDurationShort(song.durationMs)}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurface.copy(alpha = 0.65f),
+                                    color = colors.onSurface.copy(alpha = 0.62f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
