@@ -176,7 +176,8 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
     SHOCKED("Кот в шоке", "Кот, который увидел код от ИИ", "com.lormusic.app.MainActivityAliasShocked"),
     SERNOST("Серность", "Серость, но золотая", "com.lormusic.app.MainActivityAliasSernost"),
     COMMON("Кот обыкновенный", "Самый обыкновенный кот. Ничего особенного", "com.lormusic.app.MainActivityAliasCommon"),
-    IOS_TEST("iOS (тест)", "Тестовая иконка Клопы в стиле iOS", "com.lormusic.app.MainActivityAliasIosTest");
+    IOS_TEST("iOS (тест)", "Тестовая иконка Клопы в стиле iOS", "com.lormusic.app.MainActivityAliasIosTest"),
+    IOS_GLASS("iOS Glass", "Глянцевая иконка в стиле Apple Music с кошачьими ушками", "com.lormusic.app.MainActivityAliasIosGlass");
 
     fun getDisplayName(strings: AppStrings): String = when (this) {
         REGULAR -> when (strings) {
@@ -237,6 +238,10 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
             else -> label
         }
         IOS_TEST -> label
+        IOS_GLASS -> when (strings) {
+            StringsEn -> "iOS Glass"
+            else -> label
+        }
     }
 
     fun getDisplaySubtitle(strings: AppStrings): String = when (this) {
@@ -304,6 +309,10 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
             else -> subtitle
         }
         IOS_TEST -> subtitle
+        IOS_GLASS -> when (strings) {
+            StringsEn -> "Apple Music-inspired glass icon with cat ears"
+            else -> subtitle
+        }
     }
 }
 

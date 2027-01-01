@@ -1,6 +1,8 @@
 package com.lormusic.app.ui.screens
 
 import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.ui.ios.iosAppear
+import com.lormusic.app.ui.ios.iosPressScale
 import com.lormusic.app.ui.components.topBackdropBlur
 import com.lormusic.app.ui.components.LocalDialogBottomInset
 
@@ -860,11 +862,13 @@ private fun YtSignInRequiredGate(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
+                    .iosAppear()
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
@@ -1657,10 +1661,12 @@ private fun YtRecentGridItem(
 ) {
     val strings = LocalStrings.current
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else Color.Transparent,
+        shape = RoundedCornerShape(12.dp),
+        border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
+        color = if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
         modifier = Modifier
             .fillMaxWidth()
+            .iosPressScale(0.96f)
             .clickable { onClick() }
     ) {
         Row(
@@ -1719,7 +1725,7 @@ private fun YtRecentGridItem(
                 modifier = Modifier.size(36.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Filled.MoreVert,
+                    imageVector = Icons.Filled.MoreHoriz,
                     contentDescription = strings.songActions,
                     tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     modifier = Modifier.size(20.dp)
@@ -3118,60 +3124,23 @@ internal fun YtSongRowWithDownload(
                 }
             }
 
-            IconButton(
-                onClick = onToggleFavorite,
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = strings.favorites,
-                    tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
+            var moreBounds by remember { mutableStateOf<androidx.compose.ui.unit.IntRect?>(null) }
             IconButton(
                 onClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                    if (song.uri.startsWith("sc://") || song.id.startsWith("sc_")) {
-                        com.lormusic.app.data.SoundCloudRepository.shareSongLink(context, song)
-                    } else {
-                        YouTubeMusicRepository.shareSongLink(context, song)
-                    }
+                    com.lormusic.app.ui.components.SongActionAnchor.bounds = moreBounds
+                    onMoreClick()
                 },
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier
+                    .size(36.dp)
+                    .onGloballyPositioned {
+                        val r = it.boundsInRoot()
+                        moreBounds = androidx.compose.ui.unit.IntRect(
+                            r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt()
+                        )
+                    }
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Share,
-                    contentDescription = strings.shareSongLink,
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            IconButton(
-                onClick = onDownload,
-                enabled = !isDownloading,
-                modifier = Modifier.size(36.dp)
-            ) {
-                if (isDownloading) {
-                    ExpressiveLoadingIndicator(size = 22.dp)
-                } else {
-                    Icon(
-                        imageVector = if (song.isLocal) Icons.Filled.DownloadDone else Icons.Filled.Download,
-                        contentDescription = strings.downloadTrack,
-                        tint = if (song.isLocal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
-            IconButton(
-                onClick = onMoreClick,
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.MoreVert,
+                    imageVector = Icons.Filled.MoreHoriz,
                     contentDescription = strings.more,
                     modifier = Modifier.size(20.dp)
                 )

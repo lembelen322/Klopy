@@ -1,6 +1,7 @@
 package com.lormusic.app.ui.components
 
 import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.ui.ios.iosPressScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -22,7 +23,7 @@ import kotlin.math.abs
 
 @Composable
 internal fun AppIconCarousel(strings: AppStrings, selected: AppIconOption, apply: (AppIconOption) -> Unit) {
-    val icons = listOf(AppIconOption.REGULAR, AppIconOption.PULSE, AppIconOption.MINIMAL, AppIconOption.SURPRISED, AppIconOption.CLAWD, AppIconOption.CALICO, AppIconOption.SHOCKED, AppIconOption.SERNOST, AppIconOption.COMMON, AppIconOption.IOS_TEST)
+    val icons = listOf(AppIconOption.REGULAR, AppIconOption.PULSE, AppIconOption.MINIMAL, AppIconOption.SURPRISED, AppIconOption.CLAWD, AppIconOption.CALICO, AppIconOption.SHOCKED, AppIconOption.SERNOST, AppIconOption.COMMON, AppIconOption.IOS_TEST, AppIconOption.IOS_GLASS)
     val pager = rememberPagerState(initialPage = icons.indexOf(selected).coerceAtLeast(0)) { icons.size }
     val preview = icons[pager.currentPage]
     val colors = MaterialTheme.colorScheme
@@ -58,7 +59,7 @@ internal fun AppIconCarousel(strings: AppStrings, selected: AppIconOption, apply
                 }
             }
             if (preview != selected && !pager.isScrollInProgress) {
-                FilledIconButton(onClick = { apply(preview) }, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                FilledIconButton(onClick = { apply(preview) }, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).iosPressScale(0.88f)) {
                     Icon(Icons.Filled.Check, "Применить иконку")
                 }
             }

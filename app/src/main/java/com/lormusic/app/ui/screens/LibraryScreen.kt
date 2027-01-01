@@ -1,6 +1,8 @@
 package com.lormusic.app.ui.screens
 
 import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.ui.ios.iosAppear
+import com.lormusic.app.ui.ios.iosPressScale
 import com.lormusic.app.ui.components.topBackdropBlur
 import com.lormusic.app.ui.components.LocalBottomControlsHeight
 import com.lormusic.app.ui.components.BetaTesterJoke
@@ -538,7 +540,7 @@ fun LibraryScreen(
                             drawTriggerGlass = false,
                         ) {
                             Icon(
-                                Icons.Filled.MoreVert,
+                                Icons.Filled.MoreHoriz,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(20.dp)
@@ -558,7 +560,7 @@ fun LibraryScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.MoreVert,
+                            imageVector = Icons.Filled.MoreHoriz,
                             contentDescription = strings.actions,
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
@@ -632,6 +634,7 @@ fun LibraryScreen(
                     Row(
                         Modifier
                             .height(36.dp)
+                            .iosPressScale(0.94f)
                             .onGloballyPositioned { serviceBtnBounds = it.boundsInRoot() }
                             .then(bubbleModifier(shape))
                             .clip(shape)
@@ -809,7 +812,7 @@ internal fun LorraineCapsuleIcons(bounds: Rect) {
     val tint = MaterialTheme.colorScheme.onSurface
     val size = with(LocalDensity.current) { androidx.compose.ui.unit.DpSize(bounds.width.toDp(), bounds.height.toDp()) }
     Box(Modifier.size(size)) {
-        Icon(Icons.Filled.MoreVert, null, Modifier.align(Alignment.TopCenter).padding(top = (size.height - 38.dp - 22.dp) / 2).size(22.dp), tint)
+        Icon(Icons.Filled.MoreHoriz, null, Modifier.align(Alignment.TopCenter).padding(top = (size.height - 38.dp - 22.dp) / 2).size(22.dp), tint)
         Icon(androidx.compose.ui.res.painterResource(com.lormusic.app.R.drawable.ic_lorraine), null,
             Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(22.dp), tint)
     }

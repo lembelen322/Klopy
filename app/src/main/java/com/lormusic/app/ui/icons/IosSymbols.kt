@@ -508,6 +508,200 @@ internal object IosSymbols {
         }
     }
 
+    // sparkles
+    val Sparkles: ImageVector by lazy {
+        sf("Sparkles") {
+            fill {
+                moveTo(11f, 3.5f)
+                curveTo(11.4f, 7.8f, 13.2f, 9.6f, 17.5f, 10f)
+                curveTo(13.2f, 10.4f, 11.4f, 12.2f, 11f, 16.5f)
+                curveTo(10.6f, 12.2f, 8.8f, 10.4f, 4.5f, 10f)
+                curveTo(8.8f, 9.6f, 10.6f, 7.8f, 11f, 3.5f); close()
+                moveTo(17.5f, 13.8f)
+                curveTo(17.7f, 15.8f, 18.6f, 16.7f, 20.6f, 16.9f)
+                curveTo(18.6f, 17.1f, 17.7f, 18f, 17.5f, 20f)
+                curveTo(17.3f, 18f, 16.4f, 17.1f, 14.4f, 16.9f)
+                curveTo(16.4f, 16.7f, 17.3f, 15.8f, 17.5f, 13.8f); close()
+            }
+        }
+    }
+
+    // newspaper
+    val Newspaper: ImageVector by lazy {
+        sf("Newspaper") {
+            stroke(1.8f) {
+                moveTo(5.2f, 5.2f); horizontalLineTo(18.8f)
+                arcTo(1.6f, 1.6f, 0f, false, true, 20.4f, 6.8f)
+                verticalLineTo(17.2f)
+                arcTo(2f, 2f, 0f, false, true, 18.4f, 19.2f)
+                horizontalLineTo(5.6f)
+                arcTo(2f, 2f, 0f, false, true, 3.6f, 17.2f)
+                verticalLineTo(6.8f)
+                arcTo(1.6f, 1.6f, 0f, false, true, 5.2f, 5.2f); close()
+                moveTo(7.2f, 9.2f); lineTo(12.2f, 9.2f)
+                moveTo(7.2f, 12.6f); lineTo(16.8f, 12.6f)
+                moveTo(7.2f, 15.8f); lineTo(14.5f, 15.8f)
+            }
+        }
+    }
+
+    // star
+    val Star: ImageVector by lazy {
+        sf("Star") {
+            fill {
+                moveTo(12f, 3.8f)
+                lineTo(14.4f, 8.9f); lineTo(20f, 9.6f)
+                lineTo(15.9f, 13.5f); lineTo(16.9f, 19.1f)
+                lineTo(12f, 16.4f); lineTo(7.1f, 19.1f)
+                lineTo(8.1f, 13.5f); lineTo(4f, 9.6f)
+                lineTo(9.6f, 8.9f); close()
+            }
+        }
+    }
+
+    // paintpalette
+    val Palette: ImageVector by lazy {
+        sf("Palette") {
+            stroke(1.8f) {
+                circle(12f, 12f, 8.8f)
+            }
+            fill {
+                circle(8.5f, 10f, 1.4f)
+                circle(12f, 7.6f, 1.4f)
+                circle(15.6f, 10f, 1.4f)
+                circle(15.2f, 14.4f, 1.8f)
+            }
+        }
+    }
+
+    // repeat
+    val Repeat: ImageVector by lazy {
+        sf("Repeat") {
+            stroke(1.85f) {
+                moveTo(4.5f, 11.2f); verticalLineTo(9.5f)
+                arcTo(3f, 3f, 0f, false, true, 7.5f, 6.5f)
+                horizontalLineTo(18.5f)
+                moveTo(16.2f, 4.2f); lineTo(18.8f, 6.5f); lineTo(16.2f, 8.8f)
+                moveTo(19.5f, 12.8f); verticalLineTo(14.5f)
+                arcTo(3f, 3f, 0f, false, true, 16.5f, 17.5f)
+                horizontalLineTo(5.5f)
+                moveTo(7.8f, 15.2f); lineTo(5.2f, 17.5f); lineTo(7.8f, 19.8f)
+            }
+        }
+    }
+
+    // gearshape
+    val Settings: ImageVector by lazy {
+        sf("Settings") {
+            stroke(1.85f) {
+                circle(12f, 12f, 3.1f)
+                circle(12f, 12f, 7.0f)
+                moveTo(12f, 2.8f); lineTo(12f, 4.8f)
+                moveTo(12f, 19.2f); lineTo(12f, 21.2f)
+                moveTo(2.8f, 12f); lineTo(4.8f, 12f)
+                moveTo(19.2f, 12f); lineTo(21.2f, 12f)
+                moveTo(5.5f, 5.5f); lineTo(6.9f, 6.9f)
+                moveTo(17.1f, 17.1f); lineTo(18.5f, 18.5f)
+                moveTo(18.5f, 5.5f); lineTo(17.1f, 6.9f)
+                moveTo(6.9f, 17.1f); lineTo(5.5f, 18.5f)
+            }
+        }
+    }
+
+    // paperclip
+    val Attach: ImageVector by lazy {
+        sf("Attach") {
+            stroke(1.85f) {
+                moveTo(15.6f, 8.2f); lineTo(9.2f, 14.6f)
+                arcTo(1.8f, 1.8f, 0f, false, false, 11.7f, 17.1f)
+                lineTo(18.4f, 10.4f)
+                arcTo(3.4f, 3.4f, 0f, false, false, 13.6f, 5.6f)
+                lineTo(6.8f, 12.4f)
+                arcTo(5f, 5f, 0f, false, false, 13.9f, 19.5f)
+                lineTo(18.8f, 14.6f)
+            }
+        }
+    }
+
+    // arrow.up.circle.fill (send)
+    val Send: ImageVector by lazy {
+        sf("Send") {
+            stroke(1.9f) {
+                circle(12f, 12f, 8.8f)
+                moveTo(12f, 16.2f); lineTo(12f, 8.2f)
+                moveTo(8.6f, 11.4f); lineTo(12f, 8f); lineTo(15.4f, 11.4f)
+            }
+        }
+    }
+
+    // rectangle.portrait.and.arrow.right (logout)
+    val Logout: ImageVector by lazy {
+        sf("Logout") {
+            stroke(1.85f) {
+                moveTo(13.5f, 5.2f); horizontalLineTo(7.2f)
+                arcTo(1.8f, 1.8f, 0f, false, false, 5.4f, 7f)
+                verticalLineTo(17f)
+                arcTo(1.8f, 1.8f, 0f, false, false, 7.2f, 18.8f)
+                horizontalLineTo(13.5f)
+                moveTo(10.5f, 12f); lineTo(19.5f, 12f)
+                moveTo(16.6f, 8.9f); lineTo(19.7f, 12f); lineTo(16.6f, 15.1f)
+            }
+        }
+    }
+
+    // folder
+    val Folder: ImageVector by lazy {
+        sf("Folder") {
+            stroke(1.85f) {
+                moveTo(4f, 7.2f)
+                arcTo(1.8f, 1.8f, 0f, false, true, 5.8f, 5.4f)
+                lineTo(9.4f, 5.4f); lineTo(11.4f, 7.8f); lineTo(18.2f, 7.8f)
+                arcTo(1.8f, 1.8f, 0f, false, true, 20f, 9.6f)
+                verticalLineTo(17f)
+                arcTo(1.8f, 1.8f, 0f, false, true, 18.2f, 18.8f)
+                horizontalLineTo(5.8f)
+                arcTo(1.8f, 1.8f, 0f, false, true, 4f, 17f)
+                close()
+            }
+        }
+    }
+
+    // trophy (achievements)
+    val Trophy: ImageVector by lazy {
+        sf("Trophy") {
+            stroke(1.85f) {
+                moveTo(7.5f, 4.8f); horizontalLineTo(16.5f)
+                verticalLineTo(10f)
+                arcTo(4.5f, 4.5f, 0f, false, true, 7.5f, 10f); close()
+                moveTo(7.5f, 6.8f); horizontalLineTo(5f)
+                arcTo(2.4f, 2.4f, 0f, false, false, 7.5f, 10.6f)
+                moveTo(16.5f, 6.8f); horizontalLineTo(19f)
+                arcTo(2.4f, 2.4f, 0f, false, true, 16.5f, 10.6f)
+                moveTo(12f, 14.5f); lineTo(12f, 19f)
+                moveTo(8.5f, 19f); lineTo(15.5f, 19f)
+            }
+        }
+    }
+
+    // square.and.arrow.up (share)
+    val Share: ImageVector by lazy {
+        sf("Share") {
+            stroke(1.85f) {
+                moveTo(12f, 14.2f); lineTo(12f, 4.5f)
+                moveTo(8.8f, 7.6f); lineTo(12f, 4.4f); lineTo(15.2f, 7.6f)
+                moveTo(8.4f, 10f); horizontalLineTo(6.6f)
+                arcTo(1.8f, 1.8f, 0f, false, false, 4.8f, 11.8f)
+                verticalLineTo(18f)
+                arcTo(1.8f, 1.8f, 0f, false, false, 6.6f, 19.8f)
+                horizontalLineTo(17.4f)
+                arcTo(1.8f, 1.8f, 0f, false, false, 19.2f, 18f)
+                verticalLineTo(11.8f)
+                arcTo(1.8f, 1.8f, 0f, false, false, 17.4f, 10f)
+                horizontalLineTo(15.6f)
+            }
+        }
+    }
+
     private fun shortName(raw: String): String = raw.substringAfterLast('.')
 
     fun match(fullName: String): ImageVector? = when (shortName(fullName)) {
@@ -548,6 +742,18 @@ internal object IosSymbols {
         "VolumeUp" -> VolumeUp
         "VolumeOff" -> VolumeOff
         "Public" -> Globe
+        "AutoAwesome", "AutoFixHigh" -> Sparkles
+        "Newspaper" -> Newspaper
+        "Star", "StarBorder", "StarOutline" -> Star
+        "Palette", "ColorLens" -> Palette
+        "Repeat" -> Repeat
+        "Settings" -> Settings
+        "AttachFile" -> Attach
+        "Send" -> Send
+        "Logout", "ExitToApp" -> Logout
+        "Folder", "FolderOpen" -> Folder
+        "EmojiEvents" -> Trophy
+        "Share" -> Share
         else -> null
     }
 }

@@ -2,6 +2,9 @@ package com.lormusic.app.ui.screens
 
 import com.lormusic.app.ui.ios.CircularProgressIndicator
 import com.lormusic.app.ui.icons.Icon
+import com.lormusic.app.ui.ios.iosAppear
+import com.lormusic.app.ui.ios.iosPressScale
+import com.lormusic.app.ui.ios.iosPulseWhen
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
@@ -416,19 +419,56 @@ fun NewsScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    item(key = "news_ios_summary") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp)
+                                .iosAppear(0, offsetY = 14f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = when (lang) {
+                                    "ru" -> "Лента"
+                                    "kk" -> "Таспа"
+                                    "uk" -> "Стрічка"
+                                    else -> "Feed"
+                                },
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            ) {
+                                Text(
+                                    text = "${entries.size}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
                     item(key = "user_search_shortcut") {
                         Surface(
                             onClick = { showUserSearch = true },
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .iosPressScale(0.98f)
+                                .iosAppear(35, offsetY = 16f)
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Filled.PersonSearch, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f), modifier = Modifier.size(18.dp))
                                 Text(
                                     text = com.lormusic.app.model.betaText(
                                         "Найти пользователя по @username",
@@ -438,13 +478,14 @@ fun NewsScreen(
                                         "Szukaj użytkownika po @username"
                                     ),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                                 )
                             }
                         }
                     }
                     items(entries, key = { it.id }) { entry ->
-                        NewsCard(
+                        Box(modifier = Modifier.iosAppear(offsetY = 24f)) {
+                            NewsCard(
                             onOpenUserProfile = onOpenUserProfile,
                             entry = entry,
                             lang = lang,
@@ -462,6 +503,7 @@ fun NewsScreen(
                             },
                             onOpenComments = { openCommentsEntry = entry }
                         )
+                        }
                     }
                     item(key = "news_hide_hint") {
                         Row(
@@ -684,10 +726,12 @@ private fun NewsCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(16.dp),
         color = colors.surfaceContainerLow,
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.3f)),
-        modifier = Modifier.fillMaxWidth()
+        border = androidx.compose.foundation.BorderStroke(0.5.dp, colors.onSurface.copy(alpha = 0.12f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .iosPressScale(0.988f)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),

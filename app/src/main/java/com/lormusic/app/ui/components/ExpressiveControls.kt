@@ -293,6 +293,7 @@ fun AppIconVectorPreview(
         AppIconOption.SERNOST -> R.drawable.klopy_icon_8
         AppIconOption.COMMON -> R.drawable.klopy_icon_9
         AppIconOption.IOS_TEST -> R.drawable.klopy_icon_10
+        AppIconOption.IOS_GLASS -> R.drawable.klopy_icon_11
     }
     Image(
         painter = painterResource(photo),

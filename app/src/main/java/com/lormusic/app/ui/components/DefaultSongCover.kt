@@ -3,92 +3,108 @@ package com.lormusic.app.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.lerp
 
 /**
- * Klopy default cover: a cat face drawn in code. The coat colour is picked from the seed,
- * so tracks without artwork get a stable, different cat each.
+ * Klopy 1.3.0 iOS / Apple Music-style default cover:
+ * rich multi-stop gradient with a soft frosted glass sheen and a crisp white double music note.
  */
 @Composable
 fun DefaultSongCover(seed: Int, modifier: Modifier = Modifier, showNote: Boolean = true) {
-    // background, coat, eyes
-    val coats =
-        listOf(
-            Triple(0xFF2B1A12L, 0xFFE8883AL, 0xFFFFD25AL), // ginger
-            Triple(0xFF141A28L, 0xFF8A97ADL, 0xFFFF9F1CL), // grey
-            Triple(0xFF211A12L, 0xFFA8845AL, 0xFF9BCB5EL), // brown tabby
-            Triple(0xFF35255AL, 0xFF2D2A33L, 0xFFFFE066L), // black
-            Triple(0xFF0F2F2CL, 0xFFF1DDBEL, 0xFF5AA7E8L), // cream
-            Triple(0xFF4A1230L, 0xFFF4EEF0L, 0xFF6CC3A8L), // white
-        )
-    val (bgHex, coatHex, eyeHex) = coats[Math.floorMod(seed, coats.size)]
+    val palettes = listOf(
+        Triple(0xFFFF6A5BL, 0xFFFA2D55L, 0xFF7B2FF7L), // Apple Music coral -> rose -> violet
+        Triple(0xFF0A84FFL, 0xFF5E5CE6L, 0xFF281B68L), // Ocean blue -> indigo
+        Triple(0xFF34C759L, 0xFF00B8A9L, 0xFF0D4D5EL), // Mint emerald -> teal
+        Triple(0xFFFF9F0AL, 0xFFFF5E3AL, 0xFF8C1F42L), // Sunset amber -> flame
+        Triple(0xFFBF5AF2L, 0xFF7B4DFFL, 0xFF291D5CL), // Violet dusk
+        Triple(0xFFFF375FL, 0xFFD92672L, 0xFF4A1038L), // Berry plum
+        Triple(0xFF64D2FFL, 0xFF0A84FFL, 0xFF1A3A7AL), // Sky glass
+        Triple(0xFF636366L, 0xFF3A3A3CL, 0xFF1C1C1EL)  // Space gray
+    )
+    val (c1Hex, c2Hex, c3Hex) = palettes[Math.floorMod(seed, palettes.size)]
+    val c1 = Color(c1Hex)
+    val c2 = Color(c2Hex)
+    val c3 = Color(c3Hex)
+
     Canvas(modifier) {
-        scale(size.width / 100f, size.height / 100f, pivot = Offset.Zero) {
-            val bg = Color(bgHex)
-            val coat = Color(coatHex)
-            val eye = Color(eyeHex)
-            val light = lerp(coat, Color.White, 0.55f)
-            val stripe = lerp(coat, Color.Black, 0.4f).copy(alpha = 0.6f)
-            val pink = Color(0xFFE98A93)
-            val ink = Color(0xFF14110F)
-            val whisker = light.copy(alpha = 0.8f)
+        val w = size.width
+        val h = size.height
+        // Diagonal Apple Music-style gradient
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(c1, c2, c3),
+                start = Offset(0f, 0f),
+                end = Offset(w, h)
+            ),
+            size = size
+        )
+        // Soft radial top-left liquid-glass glow
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.White.copy(alpha = 0.28f), Color.Transparent),
+                center = Offset(w * 0.24f, h * 0.20f),
+                radius = w * 0.65f
+            ),
+            radius = w * 0.65f,
+            center = Offset(w * 0.24f, h * 0.20f)
+        )
+        // Subtle lower depth shadow glow
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.Black.copy(alpha = 0.20f), Color.Transparent),
+                center = Offset(w * 0.80f, h * 0.85f),
+                radius = w * 0.60f
+            ),
+            radius = w * 0.60f,
+            center = Offset(w * 0.80f, h * 0.85f)
+        )
 
-            drawRect(bg, size = Size(100f, 100f))
-            drawCircle(lerp(bg, coat, 0.2f), radius = 47f, center = Offset(50f, 58f))
+        if (showNote) {
+            scale(w / 100f, h / 100f, pivot = Offset.Zero) {
+                val ink = Color.White.copy(alpha = 0.94f)
+                val shadow = Color.Black.copy(alpha = 0.16f)
 
-            // ears
-            fun triangle(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) =
-                Path().apply {
-                    moveTo(x1, y1)
-                    lineTo(x2, y2)
-                    lineTo(x3, y3)
-                    close()
+                fun drawDoubleNote(color: Color, dy: Float = 0f) {
+                    // Left & right stems
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(36f, 30f + dy),
+                        size = Size(5.6f, 39f),
+                        cornerRadius = CornerRadius(2.8f, 2.8f)
+                    )
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(61f, 25f + dy),
+                        size = Size(5.6f, 39f),
+                        cornerRadius = CornerRadius(2.8f, 2.8f)
+                    )
+                    // Slanted beam connecting stems
+                    val beam = Path().apply {
+                        moveTo(36f, 30f + dy)
+                        lineTo(66.6f, 25f + dy)
+                        lineTo(66.6f, 33.5f + dy)
+                        lineTo(36f, 38.5f + dy)
+                        close()
+                    }
+                    drawPath(beam, color)
+                    // Tilted oval note heads
+                    rotate(-18f, pivot = Offset(32.5f, 68f + dy)) {
+                        drawOval(color, topLeft = Offset(23.5f, 61.5f + dy), size = Size(18f, 13f))
+                    }
+                    rotate(-18f, pivot = Offset(57.5f, 63f + dy)) {
+                        drawOval(color, topLeft = Offset(48.5f, 56.5f + dy), size = Size(18f, 13f))
+                    }
                 }
-            drawPath(triangle(21f, 50f, 23f, 15f, 47f, 31f), coat)
-            drawPath(triangle(79f, 50f, 77f, 15f, 53f, 31f), coat)
-            drawPath(triangle(27f, 43f, 28f, 24f, 41f, 33f), pink)
-            drawPath(triangle(73f, 43f, 72f, 24f, 59f, 33f), pink)
 
-            // head, forehead stripes, muzzle
-            drawOval(coat, topLeft = Offset(18f, 28f), size = Size(64f, 56f))
-            drawLine(stripe, Offset(50f, 31f), Offset(50f, 40f), strokeWidth = 2.2f, cap = StrokeCap.Round)
-            drawLine(stripe, Offset(43f, 32f), Offset(44.5f, 39f), strokeWidth = 2.2f, cap = StrokeCap.Round)
-            drawLine(stripe, Offset(57f, 32f), Offset(55.5f, 39f), strokeWidth = 2.2f, cap = StrokeCap.Round)
-            drawOval(light, topLeft = Offset(35f, 63f), size = Size(30f, 19f))
-
-            // eyes with slit pupils and a highlight
-            drawOval(eye, topLeft = Offset(30f, 46f), size = Size(15f, 16f))
-            drawOval(eye, topLeft = Offset(55f, 46f), size = Size(15f, 16f))
-            drawOval(ink, topLeft = Offset(35.8f, 47f), size = Size(3.4f, 14f))
-            drawOval(ink, topLeft = Offset(60.8f, 47f), size = Size(3.4f, 14f))
-            drawCircle(Color.White, radius = 1.4f, center = Offset(34f, 50f))
-            drawCircle(Color.White, radius = 1.4f, center = Offset(59f, 50f))
-
-            // nose, mouth
-            drawPath(triangle(46.5f, 65f, 53.5f, 65f, 50f, 69.5f), pink)
-            val mouth = ink.copy(alpha = 0.8f)
-            drawLine(mouth, Offset(50f, 69.5f), Offset(50f, 72f), strokeWidth = 1.2f, cap = StrokeCap.Round)
-            drawLine(mouth, Offset(50f, 72f), Offset(45.5f, 74.5f), strokeWidth = 1.2f, cap = StrokeCap.Round)
-            drawLine(mouth, Offset(50f, 72f), Offset(54.5f, 74.5f), strokeWidth = 1.2f, cap = StrokeCap.Round)
-
-            // whiskers
-            val rows = listOf(Triple(68f, 63f, 12f), Triple(71f, 71f, 10f), Triple(74f, 80f, 13f))
-            for ((y, endY, endX) in rows) {
-                drawLine(whisker, Offset(34f, y), Offset(endX, endY), strokeWidth = 0.9f, cap = StrokeCap.Round)
-                drawLine(whisker, Offset(66f, y), Offset(100f - endX, endY), strokeWidth = 0.9f, cap = StrokeCap.Round)
-            }
-
-            if (showNote) {
-                val cream = Color(0xFFFFFAF3)
-                drawCircle(cream, radius = 3.2f, center = Offset(78f, 90f))
-                drawLine(cream, Offset(80.6f, 90f), Offset(80.6f, 77f), strokeWidth = 1.7f, cap = StrokeCap.Round)
-                drawLine(cream, Offset(80.6f, 77f), Offset(86.5f, 80.5f), strokeWidth = 1.7f, cap = StrokeCap.Round)
+                drawDoubleNote(shadow, dy = 2.2f)
+                drawDoubleNote(ink, dy = 0f)
             }
         }
     }

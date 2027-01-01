@@ -1,5 +1,14 @@
 # Klopy changelog
 
+## 1.3.0
+- Base: LorMusic 1.10.3 (Friends & Chat, `LorSocialManager`, `IosMediaViewer`, `LorShareSheet`, `LocalSearchScreen`, new snow simulation, `llib-1.10.3.aar`).
+- New iOS-style launcher icon (`iOS Glass` — coral-rose-violet liquid-glass gradient with white double note and cat ears, adaptive PNG layers + legacy mipmaps).
+- "LorMusic" section and News section redesigned in crisp iOS / Apple News style (16–18dp cards, 0.5dp hairline borders, iOS search bar, news counter badge).
+- Default track covers (`DefaultSongCover.kt`) redesigned in Apple Music / iOS style (8 vibrant multi-stop gradients with glass sheen and white double music note).
+- New iOS motion & helper kit (`ui/ios/IosMotion.kt`): `iosPressScale` spring tap bounce, `iosAppear` staggered entrance animations, `iosPulseWhen`, and `formatTotalDuration`. Applied across track rows, News, LorMusic catalog, Library button, and icon carousel.
+- Expanded `IosSymbols.kt` with 50+ SF-Symbols-inspired icons (added Sparkles, Newspaper, Star, Palette, Repeat, Settings, Attach, Send, Logout, Folder, Trophy, Share).
+- Version 1.3.0, versionCode 9.
+
 ## 1.2.0
 - Base: LorMusic 1.10.2 (3-way merge of 1.10.0 -> 1.10.2: updated comments with voice/files, 3-color gradient nicks, video avatars, tablet side nav rail, checkers improvements, YouTube Music updates, LiquidMenu fixes).
 - Full LLIB 1.10.2 integration: LorMusic accounts (email/password login, registration, QR login, profile editing, favorite track, devices, public profiles, user search), public playlists, news comments (including voice & files), emoji store, pinned achievements, checkers wins — all routed through `LlibClient` when `LLIB_FORK_KEY` is configured.

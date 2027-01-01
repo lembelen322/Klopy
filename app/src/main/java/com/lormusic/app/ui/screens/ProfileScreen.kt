@@ -3,6 +3,7 @@ package com.lormusic.app.ui.screens
 import com.lormusic.app.ui.ios.Switch
 import com.lormusic.app.ui.icons.Icon
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.sp
 import com.lormusic.app.ui.components.BlurredAlertDialog as AlertDialog
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -170,6 +171,7 @@ internal fun ProfileScreen(
     onOpenAccountAuth: () -> Unit = {},
     onOpenProfileEditor: () -> Unit = {},
     onOpenDevices: () -> Unit = {},
+    onOpenFriends: () -> Unit = {},
     onSyncLibraryNow: () -> Unit = {},
     betaHideDividers: Boolean = false,
     useAlbumArtGradient: Boolean = true,
@@ -307,6 +309,7 @@ internal fun ProfileScreen(
         AppIconOption.SERNOST -> Color(0xFFC9B13C)
         AppIconOption.COMMON -> Color(0xFF8C8F7A)
         AppIconOption.IOS_TEST -> Color(0xFFFF5E3A)
+        AppIconOption.IOS_GLASS -> Color(0xFFFA3480)
     }
     val screenWidthPx = with(headerDensity) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }
     val previewOffset = Modifier.graphicsLayer {
@@ -353,18 +356,22 @@ internal fun ProfileScreen(
                 @Composable
                 fun BetaBadge() {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(7.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                        border = androidx.compose.foundation.BorderStroke(
+                            0.6.dp,
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                        ),
                         modifier = Modifier.wrapContentSize()
                     ) {
                         Text(
                             text = "BETA",
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                         )
                     }
                 }
@@ -1186,7 +1193,7 @@ internal fun ProfileScreen(
                                         }
                                     )
                                 },
-                                leadingContent = { Icon(Icons.Filled.Newspaper, contentDescription = null) },
+                                leadingContent = { Icon(com.lormusic.app.ui.components.LorIcons.News, contentDescription = null) },
                                 trailingContent = {
                                     Switch(
                                         checked = showNewsTab.value,
@@ -2226,7 +2233,7 @@ internal fun ProfileScreen(
                                             "Powiadamiaj o nowych wpisach"
                                         ))
                                     },
-                                    leadingContent = { Icon(Icons.Filled.Newspaper, contentDescription = null, tint = tint) },
+                                    leadingContent = { Icon(com.lormusic.app.ui.components.LorIcons.News, contentDescription = null, tint = tint) },
                                     trailingContent = {
                                         Switch(
                                             checked = newsNotifyEnabled,
@@ -2512,6 +2519,68 @@ internal fun ProfileScreen(
                                                             style = MaterialTheme.typography.bodySmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                                         )
+                                                    }
+                                                    Icon(
+                                                        imageVector = Icons.Filled.ChevronRight,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                                    )
+                                                }
+                                                HorizontalDivider(
+                                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
+                                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                                )
+                                                val unreadSoc = com.lormusic.app.data.LorSocialManager.unreadSocialCount.intValue
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clickable { onOpenFriends() }
+                                                        .padding(horizontal = 16.dp, vertical = 13.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(36.dp)
+                                                            .clip(CircleShape)
+                                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Filled.People,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.onSurface,
+                                                            modifier = Modifier.size(19.dp)
+                                                        )
+                                                    }
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = com.lormusic.app.model.betaText("Друзья и чаты", "Friends & Chats", "Друзі та чати", "Freunde & Chats", "Znajomi i czaty"),
+                                                            style = MaterialTheme.typography.bodyLarge,
+                                                            fontWeight = FontWeight.Medium
+                                                        )
+                                                        Text(
+                                                            text = com.lormusic.app.model.betaText(
+                                                                "Заявки в друзья и личные сообщения",
+                                                                "Friend requests and direct messages",
+                                                                "Заявки в друзі та особисті повідомлення",
+                                                                "Freundschaftsanfragen und Nachrichten",
+                                                                "Zaproszenia i wiadomości prywatne"
+                                                            ),
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                    if (unreadSoc > 0) {
+                                                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+                                                            Text(
+                                                                text = unreadSoc.toString(),
+                                                                color = MaterialTheme.colorScheme.onPrimary,
+                                                                fontSize = 11.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                            )
+                                                        }
                                                     }
                                                     Icon(
                                                         imageVector = Icons.Filled.ChevronRight,
@@ -2968,7 +3037,7 @@ internal fun ProfileScreen(
                 SettingsCategory.BETA -> Icons.Filled.Science
                 SettingsCategory.LANGUAGE -> Icons.Filled.Language
                 SettingsCategory.SYSTEM -> Icons.Filled.Sync
-                null -> Icons.Filled.MoreVert
+                null -> Icons.Filled.MoreHoriz
             }
             val plainHeader = activeCategory == SettingsCategory.SYSTEM
             if (expressiveHeader && activeCategory == null) {
