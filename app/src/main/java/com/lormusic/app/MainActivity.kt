@@ -998,6 +998,7 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
 
                     Column(
                         modifier = Modifier
+                            .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .onSizeChanged { size -> bottomControlsHeight = with(bottomDensity) { size.height.toDp() } }
                             .navigationBarsPadding()
@@ -2174,9 +2175,12 @@ fun LorMusicMainContent(playerViewModel: PlayerViewModel) {
             }
         }
 
-        com.lormusic.app.ui.components.NewYearGarland(
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
+        val jokesOn by remember(context) { com.lormusic.app.ui.components.KlopyJokes.enabled(context) }
+        if (jokesOn) {
+            com.lormusic.app.ui.components.NewYearGarland(
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        }
 
         com.lormusic.app.ui.components.SnowfallOverlay(
             modifier = Modifier.fillMaxSize()

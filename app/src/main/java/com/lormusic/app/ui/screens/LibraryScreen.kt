@@ -347,6 +347,79 @@ fun LibraryScreen(
                         }
                     }
 
+                    if (filteredSongs.isNotEmpty()) {
+                        item(key = "apple_music_action_bar") {
+                            val totalMs = remember(filteredSongs) { filteredSongs.sumOf { it.durationMs.coerceAtLeast(0L) } }
+                            val scheme = MaterialTheme.colorScheme
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Surface(
+                                        onClick = {
+                                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                            val ctx = if (selectedFilter == LibraryFilter.FAVORITES) PlaybackContext(PlaybackContextType.FAVORITES) else null
+                                            onPlayQueue(filteredSongs, 0, false, ctx)
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = scheme.primary,
+                                        modifier = Modifier.weight(1f).height(44.dp)
+                                    ) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Filled.PlayArrow, null, tint = scheme.onPrimary, modifier = Modifier.size(20.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = com.lormusic.app.model.betaText("Слушать", "Play", "Слухати", "Abspielen", "Odtwórz"),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = scheme.onPrimary
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        onClick = {
+                                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                            val ctx = if (selectedFilter == LibraryFilter.FAVORITES) PlaybackContext(PlaybackContextType.FAVORITES) else null
+                                            onPlayQueue(filteredSongs, filteredSongs.indices.random(), true, ctx)
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = scheme.surfaceContainerHigh,
+                                        modifier = Modifier.weight(1f).height(44.dp)
+                                    ) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Filled.Shuffle, null, tint = scheme.primary, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = com.lormusic.app.model.betaText("Перемешать", "Shuffle", "Перемішати", "Zufall", "Losowo"),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = scheme.primary
+                                            )
+                                        }
+                                    }
+                                }
+                                Text(
+                                    text = "${filteredSongs.size} • ${com.lormusic.app.ui.ios.formatTotalDuration(totalMs, true)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = scheme.onSurface.copy(alpha = 0.52f),
+                                    modifier = Modifier.padding(horizontal = 4.dp)
+                                )
+                            }
+                        }
+                    }
+
                     itemsIndexed(
                         items = filteredSongs,
                         key = { _, s -> s.id },

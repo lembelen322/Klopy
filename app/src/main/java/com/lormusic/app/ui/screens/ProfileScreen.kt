@@ -300,6 +300,10 @@ internal fun ProfileScreen(
 
     val systemLabels = com.lormusic.app.ui.components.systemLabels(strings)
     val glow = when (selectedAppIcon) {
+        AppIconOption.APPLE_RUBY -> Color(0xFFFA233B)
+        AppIconOption.MIDNIGHT_AURA -> Color(0xFF4A80FF)
+        AppIconOption.AURORA_GLASS -> Color(0xFF5E5CE6)
+        AppIconOption.STUDIO_AMBER -> Color(0xFFF5B84E)
         AppIconOption.REGULAR -> Color(0xFFE58A3A)
         AppIconOption.PULSE -> Color(0xFF8C7A6B)
         AppIconOption.MINIMAL -> Color(0xFF8E9AAF)
@@ -508,7 +512,22 @@ internal fun ProfileScreen(
                                 }
                             )
                             SettingsDivider()
+                            val jokesOn = remember(context) { com.lormusic.app.ui.components.KlopyJokes.enabled(context) }
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                headlineContent = { Text("Приколы Klopy") },
+                                supportingContent = { Text("Гирлянда, кот, шуточная реклама и пасхалки (по умолчанию выкл.)") },
+                                leadingContent = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
+                                trailingContent = {
+                                    Switch(
+                                        checked = jokesOn.value,
+                                        onCheckedChange = { com.lormusic.app.ui.components.KlopyJokes.setEnabled(context, it) }
+                                    )
+                                }
+                            )
                             var askEpilepsy by remember { mutableStateOf(false) }
+                            if (jokesOn.value) {
+                            SettingsDivider()
                             ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                                 headlineContent = { Text("Режим эпилепсии") },
@@ -541,8 +560,8 @@ internal fun ProfileScreen(
                             val adsEnabled = remember(context) { com.lormusic.app.ui.components.KlopyAds.enabled(context) }
                             ListItem(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                headlineContent = { Text("Реклама") },
-                                supportingContent = { Text("Шуточная, 5 вариантов. РЕКЛАМА") },
+                                headlineContent = { Text("Шуточная реклама") },
+                                supportingContent = { Text("5 вариантов. Помечена словом РЕКЛАМА") },
                                 leadingContent = { Icon(Icons.Filled.Notifications, contentDescription = null) },
                                 trailingContent = {
                                     Switch(
@@ -551,6 +570,7 @@ internal fun ProfileScreen(
                                     )
                                 }
                             )
+                            }
                             SettingsDivider()
                             val legacyEnabled = remember(context) { com.lormusic.app.ui.components.legacyDesignPreference(context) }
                             ListItem(
@@ -2143,7 +2163,7 @@ internal fun ProfileScreen(
                                     .meltAnchor(systemMelt)
                                     .clickable {
                                         logoTaps++
-                                        if (logoTaps % 3 == 0 && logoTaps != 12) com.lormusic.app.ui.components.KlopyFun.meowWithQuip(context)
+                                        if (com.lormusic.app.ui.components.KlopyJokes.enabled(context).value && logoTaps % 3 == 0 && logoTaps != 12) com.lormusic.app.ui.components.KlopyFun.meowWithQuip(context)
                                         if (logoTaps == 10) awards.award(32)
                                         if (logoTaps == 12) { developerMenu = true; awards.award(39); logoTaps = 0 }
                                     }
@@ -2249,11 +2269,13 @@ internal fun ProfileScreen(
                                 Entry("Тетрадь в клеточку", Icons.Filled.Edit, "Рисуй синей пастой") { showNotebook = true }
                                 SettingsDivider()
                                 Entry("Серверы LorMusic", Icons.Filled.Cloud, "Официальная библиотека llib") { showServers = true }
-                                SettingsDivider()
-                                Entry("Всякая хрень", Icons.Filled.Pets, "Мяу, погладить кота, спросить Claude") { showFunStuff = true }
-                                SettingsDivider()
-                                Entry("РЕКЛАМА", Icons.Filled.Notifications, "Серость: выбор настоящих котов. Нажми, чтобы узнать больше") {
-                                    com.lormusic.app.ui.components.KlopyAds.request(context, force = true)
+                                if (com.lormusic.app.ui.components.KlopyJokes.enabled(context).value) {
+                                    SettingsDivider()
+                                    Entry("Всякая хрень", Icons.Filled.Pets, "Мяу, погладить кота, спросить Claude") { showFunStuff = true }
+                                    SettingsDivider()
+                                    Entry("РЕКЛАМА", Icons.Filled.Notifications, "Серость: выбор настоящих котов. Нажми, чтобы узнать больше") {
+                                        com.lormusic.app.ui.components.KlopyAds.request(context, force = true)
+                                    }
                                 }
                             }
                         }
@@ -2859,7 +2881,10 @@ internal fun ProfileScreen(
                                         )
                                     }
                                 }
-                                com.lormusic.app.ui.components.KlopyBottomRow()
+                                val jokesBottom = remember(context) { com.lormusic.app.ui.components.KlopyJokes.enabled(context) }
+                                if (jokesBottom.value) {
+                                    com.lormusic.app.ui.components.KlopyBottomRow()
+                                }
                             }
                 }
 

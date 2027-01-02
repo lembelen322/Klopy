@@ -54,7 +54,30 @@ import com.lormusic.app.ui.icons.Icon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Joke ads. Switch lives in Settings → Appearance and is on by default. Every ad is marked РЕКЛАМА. */
+/** Master toggle for all Klopy jokes, gimmicks, fake ads, garland, and easter eggs. OFF by default. */
+object KlopyJokes {
+    private const val PREFS = "klopy_fun"
+    private const val KEY_ENABLED = "jokes_enabled"
+    private var enabledState: MutableState<Boolean>? = null
+
+    fun enabled(context: Context): MutableState<Boolean> {
+        enabledState?.let { return it }
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return mutableStateOf(prefs.getBoolean(KEY_ENABLED, false)).also { enabledState = it }
+    }
+
+    fun setEnabled(context: Context, value: Boolean) {
+        enabled(context).value = value
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_ENABLED, value).apply()
+        if (!value) {
+            KlopyAds.current.value = null
+            KlopyEpilepsy.enabled.value = false
+        }
+    }
+}
+
+/** Joke ads. Switch lives in Settings and is off by default (gated by KlopyJokes). Every ad is marked РЕКЛАМА. */
 object KlopyAds {
     private const val PREFS = "klopy_fun"
     private const val KEY_ENABLED = "ads_enabled"
@@ -69,7 +92,7 @@ object KlopyAds {
     fun enabled(context: Context): MutableState<Boolean> {
         enabledState?.let { return it }
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return mutableStateOf(prefs.getBoolean(KEY_ENABLED, true)).also { enabledState = it }
+        return mutableStateOf(prefs.getBoolean(KEY_ENABLED, false)).also { enabledState = it }
     }
 
     fun setEnabled(context: Context, value: Boolean) {
@@ -80,6 +103,7 @@ object KlopyAds {
     }
 
     fun request(context: Context, force: Boolean = false) {
+        if (!KlopyJokes.enabled(context).value) return
         if (!enabled(context).value) return
         if (current.value != null) return
         val now = SystemClock.elapsedRealtime()
@@ -119,8 +143,9 @@ fun KlopyAdHost(currentSongId: String?, isSettingsTab: Boolean) {
             KlopyAds.request(context)
         }
     }
+    val jokesEnabled = remember { KlopyJokes.enabled(context) }
     val ad = KlopyAds.current.value
-    if (enabledState.value && ad != null) {
+    if (jokesEnabled.value && enabledState.value && ad != null) {
         KlopyAdScreen(index = ad, onClose = { KlopyAds.dismiss() })
     }
 }

@@ -915,26 +915,27 @@ internal fun NewsCommentsFullScreen(
                             }
 
                             val isDarkTheme = colors.background.luminance() < 0.5f
-                            val ownBubbleBg = if (isDarkTheme && colors.primaryContainer.luminance() > 0.42f) {
-                                Color(0xFF2D313A)
-                            } else if (!isDarkTheme && colors.primaryContainer.luminance() < 0.35f) {
-                                Color(0xFFE3E7EE)
-                            } else {
-                                colors.primaryContainer.copy(alpha = 0.88f)
-                            }
-                            val bubbleBg = if (isMine) ownBubbleBg else colors.surfaceContainerHigh
-                            val bubbleTextColor = if (bubbleBg.luminance() > 0.55f) Color(0xFF14161A) else Color(0xFFF3F5F8)
+                            val ownBubbleBg = if (isDarkTheme) colors.primary.copy(alpha = 0.92f) else colors.primary
+                            val bubbleBg = if (isMine) ownBubbleBg else if (isDarkTheme) Color(0xFF242428) else Color(0xFFE9E9EB)
+                            val bubbleTextColor = if (isMine) colors.onPrimary else if (isDarkTheme) Color(0xFFF5F5F7) else Color(0xFF111113)
+                            val bubbleBorder = if (isMine) null else androidx.compose.foundation.BorderStroke(
+                                0.5.dp,
+                                if (isDarkTheme) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
+                            )
 
                             var bubbleTopPx by remember { mutableFloatStateOf(0f) }
                             var bubbleHeightPx by remember { mutableFloatStateOf(0f) }
+                            val cShape = RoundedCornerShape(
+                                topStart = if (!isMine && samePrevGroup) 8.dp else 18.dp,
+                                topEnd = if (isMine && samePrevGroup) 8.dp else 18.dp,
+                                bottomStart = if (isMine) 18.dp else if (sameNextGroup) 8.dp else 5.dp,
+                                bottomEnd = if (!isMine) 18.dp else if (sameNextGroup) 8.dp else 5.dp
+                            )
                             Surface(
-                                shape = RoundedCornerShape(
-                                    topStart = if (!isMine && samePrevGroup) 10.dp else 20.dp,
-                                    topEnd = if (isMine && samePrevGroup) 10.dp else 20.dp,
-                                    bottomStart = if (isMine) 20.dp else if (sameNextGroup) 10.dp else 6.dp,
-                                    bottomEnd = if (!isMine) 20.dp else if (sameNextGroup) 10.dp else 6.dp
-                                ),
+                                shape = cShape,
                                 color = bubbleBg,
+                                border = bubbleBorder,
+                                shadowElevation = if (isMine) 2.dp else 0.dp,
                                 modifier = Modifier
                                     .widthIn(max = 290.dp)
                                     .onGloballyPositioned { coords ->
@@ -942,14 +943,7 @@ internal fun NewsCommentsFullScreen(
                                         bubbleTopPx = b.top
                                         bubbleHeightPx = b.height
                                     }
-                                    .clip(
-                                        RoundedCornerShape(
-                                            topStart = if (!isMine && samePrevGroup) 10.dp else 20.dp,
-                                            topEnd = if (isMine && samePrevGroup) 10.dp else 20.dp,
-                                            bottomStart = if (isMine) 20.dp else if (sameNextGroup) 10.dp else 6.dp,
-                                            bottomEnd = if (!isMine) 20.dp else if (sameNextGroup) 10.dp else 6.dp
-                                        )
-                                    )
+                                    .clip(cShape)
                                     .combinedClickable(
                                         onClick = {},
                                         onLongClick = {
@@ -985,13 +979,15 @@ internal fun NewsCommentsFullScreen(
                                         }
                                     }
 
-                                    // Reply quote block (wraps tightly without stretching short replies)
+                                    // Reply quote block (iMessage / Apple News crisp contrast)
                                     if (comment.replyToAuthor.isNotBlank() || comment.replyToText.isNotBlank()) {
+                                        val quoteBg = if (isMine) colors.onPrimary.copy(alpha = 0.16f) else colors.primary.copy(alpha = 0.11f)
+                                        val quoteBar = if (isMine) colors.onPrimary.copy(alpha = 0.85f) else colors.primary
                                         Row(
                                             modifier = Modifier
                                                 .widthIn(max = 250.dp)
                                                 .clip(RoundedCornerShape(10.dp))
-                                                .background(colors.background.copy(alpha = 0.35f))
+                                                .background(quoteBg)
                                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                             verticalAlignment = Alignment.CenterVertically
@@ -1001,14 +997,14 @@ internal fun NewsCommentsFullScreen(
                                                     .width(3.dp)
                                                     .height(28.dp)
                                                     .clip(RoundedCornerShape(2.dp))
-                                                    .background(colors.primary)
+                                                    .background(quoteBar)
                                             )
                                             Column {
                                                 Text(
                                                     text = comment.replyToAuthor.ifBlank { com.lormusic.app.model.lText("Ответ", "Reply", "Відповідь", "Antwort", "Odpowiedź") },
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.SemiBold,
-                                                    color = colors.primary,
+                                                    color = if (isMine) colors.onPrimary else colors.primary,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
@@ -1019,7 +1015,7 @@ internal fun NewsCommentsFullScreen(
                                                 Text(
                                                     text = cleanReplyTxt.ifBlank { photoLabel },
                                                     fontSize = 11.sp,
-                                                    color = colors.onSurfaceVariant,
+                                                    color = bubbleTextColor.copy(alpha = 0.78f),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )

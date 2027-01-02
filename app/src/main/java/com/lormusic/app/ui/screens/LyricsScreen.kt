@@ -395,6 +395,45 @@ internal fun LyricsScreen(
                                         )
                                     }
                                 }
+
+                                if (lyrics.isNotEmpty()) {
+                                    val shareLbl = com.lormusic.app.model.betaText("Поделиться", "Share", "Поділитися", "Teilen", "Udostępnij")
+                                    Box(
+                                        modifier = Modifier
+                                            .width(1.dp)
+                                            .height(22.dp)
+                                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f))
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(46.dp)
+                                            .clip(CircleShape)
+                                            .clickable {
+                                                view.haptic(Haptic.TAP)
+                                                val shareBody = lyrics
+                                                    .filter { !it.isInstrumental && !it.isTranslation && it.content.isNotBlank() }
+                                                    .joinToString("\n") { it.content }
+                                                if (shareBody.isNotBlank()) {
+                                                    val text = "${song.artist} — ${song.title}\n\n$shareBody"
+                                                    val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                        type = "text/plain"
+                                                        putExtra(android.content.Intent.EXTRA_TEXT, text)
+                                                    }
+                                                    runCatching {
+                                                        context.startActivity(android.content.Intent.createChooser(sendIntent, shareLbl))
+                                                    }
+                                                }
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Share,
+                                            contentDescription = shareLbl,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
                             }
 
                             val showSyncedTab = hasSyncedLyrics || !hasPlainLyrics

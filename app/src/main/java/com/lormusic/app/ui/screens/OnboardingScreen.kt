@@ -274,7 +274,7 @@ private fun WelcomeStepContent(onNext: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 AppIconVectorPreview(
-                    option = AppIconOption.REGULAR,
+                    option = AppIconOption.APPLE_RUBY,
                     size = 124.dp
                 )
             }

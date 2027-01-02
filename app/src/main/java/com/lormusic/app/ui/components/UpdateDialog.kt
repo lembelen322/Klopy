@@ -252,7 +252,7 @@ fun UpdateDialog(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         AppIconVectorPreview(
-                            option = com.lormusic.app.model.AppIconOption.REGULAR,
+                            option = com.lormusic.app.model.AppIconOption.APPLE_RUBY,
                             size = 62.dp,
                             cornerRadius = 16.dp
                         )

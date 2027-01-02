@@ -277,7 +277,7 @@ class PreferencesRepository(context: Context) {
     fun saveScNavTabOrder(order: List<com.lormusic.app.ui.components.ScTab>) { prefs.edit().putString("sc_nav_tab_order", com.lormusic.app.ui.components.normalizeScTabOrder(order).joinToString(",") { it.name }).apply() }
 
     fun getAppIconOption(): AppIconOption {
-        val raw = prefs.getString(KEY_APP_ICON, AppIconOption.REGULAR.name) ?: AppIconOption.REGULAR.name
+        val raw = prefs.getString(KEY_APP_ICON, AppIconOption.APPLE_RUBY.name) ?: AppIconOption.APPLE_RUBY.name
         return AppIconOption.entries.find { it.name == raw } ?: AppIconOption.REGULAR
     }
 

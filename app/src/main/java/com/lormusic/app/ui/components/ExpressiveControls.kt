@@ -283,6 +283,10 @@ fun AppIconVectorPreview(
     cornerRadius: Dp = 18.dp
 ) {
     val photo = when (option) {
+        AppIconOption.APPLE_RUBY -> R.drawable.klopy_icon_12
+        AppIconOption.MIDNIGHT_AURA -> R.drawable.klopy_icon_13
+        AppIconOption.AURORA_GLASS -> R.drawable.klopy_icon_14
+        AppIconOption.STUDIO_AMBER -> R.drawable.klopy_icon_15
         AppIconOption.REGULAR -> R.drawable.klopy_icon_1
         AppIconOption.PULSE -> R.drawable.klopy_icon_2
         AppIconOption.MINIMAL -> R.drawable.klopy_icon_3

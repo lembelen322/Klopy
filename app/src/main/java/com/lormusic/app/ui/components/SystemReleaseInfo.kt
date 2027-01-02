@@ -73,6 +73,10 @@ internal fun SystemDocumentScreen(document: SystemDocument, icon: AppIconOption,
     val changelog = document == SystemDocument.CHANGELOG
     val background = MaterialTheme.colorScheme.background
     val glow = when (icon) {
+        AppIconOption.APPLE_RUBY -> Color(0xFFFA233B)
+        AppIconOption.MIDNIGHT_AURA -> Color(0xFF4A80FF)
+        AppIconOption.AURORA_GLASS -> Color(0xFF5E5CE6)
+        AppIconOption.STUDIO_AMBER -> Color(0xFFF5B84E)
         AppIconOption.REGULAR -> Color(0xFFE58A3A)
         AppIconOption.PULSE -> Color(0xFF8C7A6B)
         AppIconOption.MINIMAL -> Color(0xFF8E9AAF)

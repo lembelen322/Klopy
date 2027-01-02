@@ -167,6 +167,10 @@ enum class AppAccentColor(
 }
 
 enum class AppIconOption(val label: String, val subtitle: String, val aliasClassName: String) {
+    APPLE_RUBY("Apple Ruby", "Классическая нота на алом градиенте", "com.lormusic.app.MainActivityAliasAppleRuby"),
+    MIDNIGHT_AURA("Midnight", "Студийная волна в неоновом кольце", "com.lormusic.app.MainActivityAliasMidnightAura"),
+    AURORA_GLASS("Aurora Glass", "Прозрачный диск на градиенте океана", "com.lormusic.app.MainActivityAliasAuroraGlass"),
+    STUDIO_AMBER("Studio", "Тёплый золотой винил на графите", "com.lormusic.app.MainActivityAliasStudioAmber"),
     REGULAR("Рыжий кот", "Рыжий кот с большими глазами", "com.lormusic.app.MainActivityAliasRegular"),
     PULSE("Полосатый кот", "Полосатый кот с большими глазами", "com.lormusic.app.MainActivityAliasPulse"),
     MINIMAL("Серый кот", "Серый кот с оранжевыми глазами", "com.lormusic.app.MainActivityAliasMinimal"),
@@ -180,6 +184,10 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
     IOS_GLASS("iOS Glass", "Глянцевая иконка в стиле Apple Music с кошачьими ушками", "com.lormusic.app.MainActivityAliasIosGlass");
 
     fun getDisplayName(strings: AppStrings): String = when (this) {
+        APPLE_RUBY -> label
+        MIDNIGHT_AURA -> label
+        AURORA_GLASS -> label
+        STUDIO_AMBER -> label
         REGULAR -> when (strings) {
             StringsEn -> "Ginger cat"
             StringsUk -> "Рудий кіт"
@@ -245,6 +253,22 @@ enum class AppIconOption(val label: String, val subtitle: String, val aliasClass
     }
 
     fun getDisplaySubtitle(strings: AppStrings): String = when (this) {
+        APPLE_RUBY -> when (strings) {
+            StringsEn -> "Classic double note on crimson gradient"
+            else -> subtitle
+        }
+        MIDNIGHT_AURA -> when (strings) {
+            StringsEn -> "Studio waveform inside an aura ring"
+            else -> subtitle
+        }
+        AURORA_GLASS -> when (strings) {
+            StringsEn -> "Frosted disc on sapphire-teal glass"
+            else -> subtitle
+        }
+        STUDIO_AMBER -> when (strings) {
+            StringsEn -> "Warm gold vinyl on matte graphite"
+            else -> subtitle
+        }
         REGULAR -> when (strings) {
             StringsEn -> "Ginger cat with big eyes"
             StringsUk -> "Рудий кіт із великими очима"

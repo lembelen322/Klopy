@@ -301,7 +301,7 @@ fun FriendsScreen(
                                             )
                                         }
                                     } else {
-                                        Icon(Icons.Filled.ChatBubbleOutline, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                                        Icon(Icons.Filled.ChevronRight, null, tint = colors.onSurfaceVariant.copy(alpha = 0.42f), modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -330,8 +330,9 @@ fun FriendsScreen(
                             }
                             items(bundle.incoming, key = { "in_${it.id}" }) { req ->
                                 Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = colors.surfaceContainerHigh,
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = colors.surfaceContainerLow,
+                                    border = BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = 0.35f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
@@ -1106,9 +1107,12 @@ fun FriendChatScreen(
                         val topGap = if (groupedWithPrev) 2.dp else 8.dp
                         val senderDisplay = if (isMine) myNick else peer.nickname
                         val bubbleBg = if (isMine) {
-                            if (isDarkBg) Color(0xFF2D313A) else colors.primaryContainer
-                        } else colors.surfaceContainerHigh
-                        val bubbleTxt = if (bubbleBg.luminance() > 0.55f) Color(0xFF14161A) else Color(0xFFF3F5F8)
+                            if (isDarkBg) colors.primary.copy(alpha = 0.92f) else colors.primary
+                        } else {
+                            if (isDarkBg) Color(0xFF242428) else Color(0xFFE9E9EB)
+                        }
+                        val bubbleTxt = if (isMine) colors.onPrimary else if (isDarkBg) Color(0xFFF5F5F7) else Color(0xFF111113)
+                        val bubbleBorder = if (isMine) Color.Transparent else if (isDarkBg) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
 
                         if (curDay.isNotBlank() && curDay != prevDay) {
                             Box(
@@ -1175,16 +1179,20 @@ fun FriendChatScreen(
                                 }
                                 Spacer(Modifier.width(8.dp))
                             }
+                            val bubbleShape = RoundedCornerShape(
+                                topStart = if (!isMine && groupedWithPrev) 8.dp else 18.dp,
+                                topEnd = if (isMine && groupedWithPrev) 8.dp else 18.dp,
+                                bottomStart = if (isMine) 18.dp else if (groupedWithNext) 8.dp else 5.dp,
+                                bottomEnd = if (isMine) if (groupedWithNext) 8.dp else 5.dp else 18.dp
+                            )
                             Surface(
-                                shape = RoundedCornerShape(
-                                    topStart = 20.dp,
-                                    topEnd = 20.dp,
-                                    bottomStart = if (isMine) 20.dp else 6.dp,
-                                    bottomEnd = if (isMine) 6.dp else 20.dp
-                                ),
+                                shape = bubbleShape,
                                 color = bubbleBg,
+                                border = if (bubbleBorder != Color.Transparent) BorderStroke(0.5.dp, bubbleBorder) else null,
+                                shadowElevation = if (isMine) 2.dp else 0.dp,
                                 modifier = Modifier
                                     .widthIn(max = 286.dp)
+                                    .clip(bubbleShape)
                                     .combinedClickable(
                                         onClick = {},
                                         onLongClick = {
@@ -1197,13 +1205,15 @@ fun FriendChatScreen(
                                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    // Reply quote block
+                                    // Reply quote block (iMessage / Telegram crisp contrast)
                                     if (msg.replyToId.isNotBlank()) {
+                                        val quoteBg = if (isMine) colors.onPrimary.copy(alpha = 0.16f) else colors.primary.copy(alpha = 0.12f)
+                                        val quoteBar = if (isMine) colors.onPrimary.copy(alpha = 0.85f) else colors.primary
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(10.dp))
-                                                .background(colors.primary.copy(alpha = 0.14f))
+                                                .background(quoteBg)
                                                 .padding(horizontal = 8.dp, vertical = 5.dp),
                                             horizontalArrangement = Arrangement.spacedBy(7.dp),
                                             verticalAlignment = Alignment.CenterVertically
@@ -1213,21 +1223,21 @@ fun FriendChatScreen(
                                                     .width(3.dp)
                                                     .height(26.dp)
                                                     .clip(CircleShape)
-                                                    .background(colors.primary)
+                                                    .background(quoteBar)
                                             )
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = msg.replyToAuthor.ifBlank { "Reply" },
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = colors.primary,
+                                                    color = if (isMine) colors.onPrimary else colors.primary,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                                 Text(
                                                     text = msg.replyToText.ifBlank { betaText("Вложение", "Attachment", "Вкладення", "Anhang", "Załącznik") },
                                                     fontSize = 11.sp,
-                                                    color = bubbleTxt.copy(alpha = 0.72f),
+                                                    color = bubbleTxt.copy(alpha = 0.78f),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
@@ -1572,7 +1582,7 @@ fun FriendChatScreen(
                                                 Icon(
                                                     imageVector = if (msg.isRead) Icons.Filled.DoneAll else Icons.Filled.Check,
                                                     contentDescription = null,
-                                                    tint = if (msg.isRead) colors.primary else bubbleTxt.copy(alpha = 0.58f),
+                                                    tint = if (msg.isRead) bubbleTxt else bubbleTxt.copy(alpha = 0.62f),
                                                     modifier = Modifier.size(if (msg.isRead) 14.dp else 13.dp)
                                                 )
                                             }
@@ -1725,9 +1735,11 @@ fun FriendChatScreen(
             contextMenuMsg?.let { target ->
                 val isMine = target.senderId == myId
                 val fBubbleBg = if (isMine) {
-                    if (isDarkBg) Color(0xFF2D313A) else colors.primaryContainer
-                } else colors.surfaceContainerHigh
-                val fBubbleTxt = if (fBubbleBg.luminance() > 0.55f) Color(0xFF14161A) else Color(0xFFF3F5F8)
+                    if (isDarkBg) colors.primary.copy(alpha = 0.92f) else colors.primary
+                } else {
+                    if (isDarkBg) Color(0xFF242428) else Color(0xFFE9E9EB)
+                }
+                val fBubbleTxt = if (isMine) colors.onPrimary else if (isDarkBg) Color(0xFFF5F5F7) else Color(0xFF111113)
 
                 Box(
                     modifier = Modifier

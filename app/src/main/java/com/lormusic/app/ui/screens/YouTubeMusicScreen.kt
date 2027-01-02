@@ -2997,34 +2997,118 @@ private fun YtSearchTab(
         )
         Spacer(Modifier.height(10.dp))
 
-        Surface(shape = RoundedCornerShape(percent = 50), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Search, null) }
-                androidx.compose.foundation.text.BasicTextField(
-                    value = query,
-                    onValueChange = { query = it; onSearch(it) },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    ),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onSearch(query); focusManager.clearFocus() }),
-                    modifier = Modifier.weight(1f),
-                    decorationBox = { inner ->
-                        Box(contentAlignment = Alignment.Center) {
-                            if (query.isEmpty()) Text(strings.ytSearchPlaceholder, style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            inner()
-                        }
+        val onlineRecent by com.lormusic.app.data.KlopySearchHistory.onlineQueries.collectAsState()
+        val ytCtx = LocalContext.current
+        LaunchedEffect(Unit) { com.lormusic.app.data.KlopySearchHistory.init(ytCtx) }
+        val ytScheme = MaterialTheme.colorScheme
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(ytScheme.surfaceContainerHigh)
+                .border(0.5.dp, ytScheme.outlineVariant.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Filled.Search, null, tint = ytScheme.onSurface.copy(alpha = 0.55f), modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(8.dp))
+            androidx.compose.foundation.text.BasicTextField(
+                value = query,
+                onValueChange = { query = it; onSearch(it) },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = ytScheme.onSurface),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(ytScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    com.lormusic.app.data.KlopySearchHistory.recordOnline(ytCtx, query)
+                    onSearch(query)
+                    focusManager.clearFocus()
+                }),
+                modifier = Modifier.weight(1f),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) Text(
+                            strings.ytSearchPlaceholder,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = ytScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                        )
+                        inner()
                     }
+                }
+            )
+            if (isSearching) ExpressiveLoadingIndicator(size = 20.dp)
+            else if (query.isNotEmpty()) {
+                Icon(
+                    Icons.Filled.Clear,
+                    contentDescription = strings.clear,
+                    tint = ytScheme.onSurface.copy(alpha = 0.55f),
+                    modifier = Modifier.size(20.dp).clickable { query = ""; onSearch("") }
                 )
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    if (isSearching) ExpressiveLoadingIndicator(size = 20.dp)
-                    else if (query.isNotEmpty()) IconButton(onClick = { query = ""; onSearch("") }) {
-                        Icon(Icons.Filled.Clear, contentDescription = strings.clear)
+            }
+        }
+
+        if (query.isBlank() && onlineRecent.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = com.lormusic.app.model.betaText("НЕДАВНИЙ ПОИСК", "RECENT", "ОСТАННІЙ ПОШУК", "ZULETZT", "OSTATNIE"),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ytScheme.onSurface.copy(alpha = 0.55f),
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = com.lormusic.app.model.betaText("Очистить", "Clear", "Очистити", "Leeren", "Wyczyść"),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ytScheme.primary,
+                    modifier = Modifier.clickable { com.lormusic.app.data.KlopySearchHistory.clearOnline(ytCtx) }
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(ytScheme.surfaceContainerLow)
+                    .border(0.5.dp, ytScheme.outlineVariant.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+            ) {
+                val visibleRecent = onlineRecent.take(5)
+                visibleRecent.forEachIndexed { idx, recent ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { query = recent; onSearch(recent) }
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Filled.History, null, tint = ytScheme.onSurface.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = recent,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ytScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = null,
+                            tint = ytScheme.onSurface.copy(alpha = 0.4f),
+                            modifier = Modifier.size(18.dp).clickable { com.lormusic.app.data.KlopySearchHistory.removeOnline(ytCtx, recent) }
+                        )
+                    }
+                    if (idx < visibleRecent.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 40.dp),
+                            thickness = 0.5.dp,
+                            color = ytScheme.onSurface.copy(alpha = 0.1f)
+                        )
                     }
                 }
             }
@@ -3047,7 +3131,11 @@ private fun YtSearchTab(
                     isPlaying = isPlaying,
                     isFavorite = favoriteIds.contains(song.id),
                     isDownloading = downloadingSongIds.contains(song.id),
-                    onClick = { awardStore.selectSearchResult(displayed[index]); onPlayQueue(displayed, index, false, null) },
+                    onClick = {
+                        if (query.isNotBlank()) com.lormusic.app.data.KlopySearchHistory.recordOnline(ytCtx, query)
+                        awardStore.selectSearchResult(displayed[index])
+                        onPlayQueue(displayed, index, false, null)
+                    },
                     onToggleFavorite = { onToggleFavorite(song) },
                     onDownload = { onDownloadSong(song) },
                     onMoreClick = { onSongMoreClick(song) }
@@ -3074,14 +3162,15 @@ internal fun YtSongRowWithDownload(
     val strings = LocalStrings.current
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(14.dp),
         color = if (isCurrentSong) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+            Color.Transparent
         },
         modifier = Modifier
             .fillMaxWidth()
+            .iosPressScale(0.985f)
             .clickable {
                 view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                 onClick()

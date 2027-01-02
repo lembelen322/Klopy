@@ -1,5 +1,16 @@
 # Klopy changelog
 
+## 1.5.0
+- **Fixed navbar height bug:** Added `Modifier.align(Alignment.BottomCenter)` to the dock `Column` inside `MainActivity.kt` so `MiniPlayer` and `BottomNavBar` stay anchored neatly above the gesture bar instead of jumping to the top of `BottomFadeScrim`.
+- **New non-cat Apple Music-style launcher icons (new default!):** Generated 4 crisp supersampled icons with zero cats — **Apple Ruby** (new default: classic white double eighth-note on crimson-coral gradient), **Midnight** (studio waveform inside glowing halo ring), **Aurora Glass** (frosted disc on sapphire-teal gradient), and **Studio** (warm gold vinyl on matte graphite). Adaptive layers + legacy mipmaps for all densities.
+- **Jokes master switch (`KlopyJokes`, OFF by default):** All joke features (fake ads, falling garland, cat bottom row with cheese/tree/bread/delete joke, logo meow quips, epilepsy flicker mode, System joke entries) are now disabled by default and cleanly gated behind **Settings → Appearance → Приколы Klopy**.
+- **Major Chats & Comments redesign (`FriendsAndChatScreen.kt`, `NewsCommentsScreen.kt`):** iOS iMessage-style grouped bubbles with directional tail corners, crisp accent outgoing bubbles, soft elevated incoming bubbles with `0.5dp` hairline borders, refined reply quote contrast, polished friend rows, and clean unread badges.
+- **More Apple Music polish & useful features:**
+  - Dual **Слушать / Перемешать** capsule action bar + track count and total duration in `LibraryScreen.kt`.
+  - Wired persistent **`KlopySearchHistory.onlineQueries`** into `YouTubeMusicScreen.kt` (recent online searches with one-tap repeat, single delete, and clear all) + iOS `12dp` search bar and `iosPressScale` rows.
+  - Added **Share Lyrics** button inside `LyricsScreen.kt` (`Artist — Title` + full lyrics).
+- Version 1.5.0, versionCode 11.
+
 ## 1.4.0
 - Base: LorMusic 1.10.3.1 (clean 3-way merge of `Lorraine.kt`, `MainActivity.kt`, `LorShareSheet.kt`, `LyricLines.kt`, `FriendsAndChatScreen.kt`, `LyricsScreen.kt`, `NewsCommentsScreen.kt`, `NowPlayingScreen.kt`) + upgraded to `llib-1.10.3.1.aar`.
 - Fixed LorMusic/Klopy bugs:

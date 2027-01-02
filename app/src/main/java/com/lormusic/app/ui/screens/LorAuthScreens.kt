@@ -564,7 +564,7 @@ private fun AuthRecommendView(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(16.dp))
-            AppIconVectorPreview(AppIconOption.REGULAR, size = 96.dp, cornerRadius = 24.dp)
+            AppIconVectorPreview(AppIconOption.APPLE_RUBY, size = 96.dp, cornerRadius = 24.dp)
             Spacer(Modifier.height(22.dp))
             Text(
                 lText("Для больших возможностей", "Unlock more features", "Для більших можливостей", "Für mehr Möglichkeiten", "Więcej możliwości"),
@@ -652,7 +652,7 @@ private fun AuthLoginView(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(14.dp))
-        AppIconVectorPreview(AppIconOption.REGULAR, size = 88.dp, cornerRadius = 22.dp)
+        AppIconVectorPreview(AppIconOption.APPLE_RUBY, size = 88.dp, cornerRadius = 22.dp)
         Spacer(Modifier.height(20.dp))
         Text(com.lormusic.app.model.betaText("Вход в аккаунт", "Sign in", "Вхід в акаунт", "Anmelden", "Zaloguj się"), color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
@@ -743,7 +743,7 @@ private fun AuthRegisterMethodView(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(24.dp))
-            AppIconVectorPreview(AppIconOption.REGULAR, size = 92.dp, cornerRadius = 24.dp)
+            AppIconVectorPreview(AppIconOption.APPLE_RUBY, size = 92.dp, cornerRadius = 24.dp)
             Spacer(Modifier.height(22.dp))
             Text(com.lormusic.app.model.betaText("Создание аккаунта", "Create account", "Створення акаунта", "Konto erstellen", "Utwórz konto"), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
@@ -1241,7 +1241,7 @@ fun OnboardingEnjoyStep(
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.size(140.dp)) {
                     Icon(Icons.Filled.MusicNote, null, tint = Color.White.copy(alpha = 0.28f), modifier = Modifier.align(Alignment.CenterStart).size(22.dp))
                     Icon(Icons.Filled.AutoAwesome, null, tint = Color.White.copy(alpha = 0.35f), modifier = Modifier.align(Alignment.TopEnd).size(24.dp))
-                    AppIconVectorPreview(AppIconOption.REGULAR, size = 100.dp, cornerRadius = 26.dp)
+                    AppIconVectorPreview(AppIconOption.APPLE_RUBY, size = 100.dp, cornerRadius = 26.dp)
                 }
                 Spacer(Modifier.height(22.dp))
                 Text(

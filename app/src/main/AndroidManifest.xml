@@ -24,7 +24,7 @@
         android:name=".LorMusicApp"
         android:enableOnBackInvokedCallback="true"
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_launcher_apple_ruby"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Klopy"
         android:theme="@style/Theme.LorMusic"
@@ -88,10 +88,66 @@
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <activity-alias
-            android:name=".MainActivityAliasRegular"
+            android:name=".MainActivityAliasAppleRuby"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@mipmap/ic_launcher_apple_ruby"
+            android:roundIcon="@mipmap/ic_launcher_apple_ruby"
+            android:label="Klopy"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityAliasMidnightAura"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_midnight_aura"
+            android:roundIcon="@mipmap/ic_launcher_midnight_aura"
+            android:label="Klopy"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityAliasAuroraGlass"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_aurora_glass"
+            android:roundIcon="@mipmap/ic_launcher_aurora_glass"
+            android:label="Klopy"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityAliasStudioAmber"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_studio_amber"
+            android:roundIcon="@mipmap/ic_launcher_studio_amber"
+            android:label="Klopy"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityAliasRegular"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_apple_ruby"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:label="Klopy"
             android:targetActivity=".MainActivity">
